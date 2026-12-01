@@ -38,6 +38,10 @@ architectural).
 
 ## 3. Ship placement
 
+Before the first shot each player decides the position of the whole fleet, and it never
+changes afterwards. This section defines how a ship occupies cells (3.1), when a placement
+is valid (3.2) and how the bot and the engine exchange placements (3.3).
+
 ### 3.1 Geometry
 
 `ShipPlacement(size, position, direction)`. `position` is the **first cell**.
