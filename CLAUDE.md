@@ -22,6 +22,13 @@ Task text: [docs/TASK.md](docs/TASK.md). Further docs (architecture, decisions):
   it contains no logic.
 - A bugfix starts with a test that reproduces the bug.
 
+## Code conventions
+
+- A function that returns a `List` has a name ending in `List` (`shipCellList`, `edgeNeighbourList`),
+  so the return type is visible at the call site.
+- Rule parameters (such as `RulesConfig`) are held by the class that applies the rules, not passed
+  to every function.
+
 ## Working in the repository
 
 - `main` is protected: everything goes in through pull requests, squash-merged,
