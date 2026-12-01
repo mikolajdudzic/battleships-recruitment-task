@@ -30,8 +30,9 @@ The project has no HTTP, no database, no runtime configuration and no long-runni
 - **Tests:** JUnit 5. kotest property testing is allowed in test scope only. Test
   dependencies never reach the bot, so they do not affect portability.
 - **Quality:** ktlint for formatting (configured in `.editorconfig`) and detekt for static
-  analysis (configured in `detekt.yml`), both wired into `./gradlew check`. They come in a
-  later PR. The Gradle skeleton comes first.
+  analysis (configured in `detekt.yml`), both wired into `./gradlew check`. Both skip
+  `Bot.kt` (package `tournament.api`), because it is the organiser's contract and stays
+  untouched.
 - **Out of scope:** Docker, UI, multiple Gradle modules, a database for statistics.
 
 ## Rejected alternatives
@@ -46,6 +47,7 @@ The project has no HTTP, no database, no runtime configuration and no long-runni
   cover the whole workflow.
 - Wiring is explicit in code. There are no annotations, classpath scanning or reflection.
 - Any new runtime dependency breaks this decision and needs a new ADR.
-- Until the quality PR lands, `./gradlew check` runs only tests.
+- `./gradlew check` runs the tests, ktlint and detekt. The `Bot.kt` contract is excluded
+  from both tools.
 - Follow-up: the rule that the bot package depends only on `tournament.api` and the Kotlin
   stdlib will be enforced by a separate source set. That gets its own ADR.
