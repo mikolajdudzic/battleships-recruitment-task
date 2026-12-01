@@ -6,7 +6,7 @@ internal enum class PlayerId {
     PLAYER_2,
     ;
 
-    /** The other player. */
+    /** The other player. After every valid shot the turn passes to the opponent (spec 4, rule 4). */
     val opponent: PlayerId
         get() = when (this) {
             PLAYER_1 -> PLAYER_2
