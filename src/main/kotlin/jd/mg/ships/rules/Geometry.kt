@@ -6,8 +6,11 @@ import jd.mg.ships.tournament.api.ShipPlacement
 
 /** Board geometry for the board size given by [config]. */
 internal class Geometry(private val config: RulesConfig) {
-    /** Cells covered by [ship]: `HORIZONTAL` extends to the right, `VERTICAL` downwards (spec 3.1). */
-    fun shipCellList(ship: ShipPlacement): List<Position> = List(ship.size) { i ->
+    /**
+     * Cells covered by [ship]: `HORIZONTAL` extends to the right, `VERTICAL` downwards (spec 3.1).
+     * A ship of a non-positive size has no cells; rule 1 of the placement validation rejects such a size.
+     */
+    fun shipCellList(ship: ShipPlacement): List<Position> = List(maxOf(ship.size, 0)) { i ->
         when (ship.direction) {
             Direction.HORIZONTAL -> Position(ship.position.x + i, ship.position.y)
             Direction.VERTICAL -> Position(ship.position.x, ship.position.y + i)
