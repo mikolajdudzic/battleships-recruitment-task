@@ -8,5 +8,8 @@ internal enum class PlayerId {
 
     /** The other player. */
     val opponent: PlayerId
-        get() = TODO()
+        get() = when (this) {
+            PLAYER_1 -> PLAYER_2
+            PLAYER_2 -> PLAYER_1
+        }
 }
