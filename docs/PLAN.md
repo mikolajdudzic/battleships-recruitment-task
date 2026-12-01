@@ -1,0 +1,76 @@
+# Implementation plan
+
+- **Status:** Draft, awaiting approval of decisions
+- **Date:** 2026-12-01
+
+## Principles
+- Cycle for each step: API skeleton with `TODO()` → red tests from the spec (test-writer) → runner confirms red for the right reason (NotImplementedError or assertion, not a compilation error) → logic to green (architect or implementer; they do not change tests, contradictions with the spec are reported) → refactor → pre-commit-reviewer → commit and PR (chores).
+- Commits in a PR: skeleton, red tests, logic, optionally refactor. Red commits disappear on squash.
+- Type of test commits on the feat/* branch is `feat:` (git-naming requirement); `test:` only for PRs that are purely tests.
+- Size: up to approx. 300 lines of production code per PR; tests and logic in the same PR.
+- Golden logs are written by hand from the spec (§8, §11), never generated from the code.
+- Bot.kt is not moved (frozen contract: package, names, signatures and file path).
+
+## Packages
+| Package | Directory | Contents |
+|---|---|---|
+| jd.mg.ships | src/main/kotlin | App.kt (matching mainClass jd.mg.ships.AppKt) |
+| jd.mg.ships.rules | src/main/kotlin | pure rules core, depends only on tournament.api and stdlib |
+| jd.mg.ships.engine | src/main/kotlin | game loop, bot guard |
+| jd.mg.ships.log | src/main/kotlin | log writing, parser, validator |
+| jd.mg.ships.baseline | src/main/kotlin | baseline bot (opponent) |
+| jd.mg.ships.bot | src/main/kotlin | tournament bot; depends only on tournament.api and stdlib; isolation enforced by an import-scanning test over jd/mg/ships/bot/** |
+| jd.mg.ships.tournament.api | src/main/kotlin | Bot.kt unchanged |
+
+## Steps
+0. ADR 0003: package structure, contract types as value types in the core, bot isolation through an import test. ADR 0003 explicitly replaces the separate bot source set announced in ADR 0001 (decision D1: Bot.kt stays in place, isolation by import test). Spec rewrite to a rectangular board: §1 and §3.2 use `x in 0 until boardWidth` and `y in 0 until boardHeight` instead of the 10x10 square, "0..9" or "at most the board dimension"; configuration validation `1 <= size <= max(width, height)`. Spec fixes: order of remainingShipSizes (§3.3 vs §6, D3) and the onShotResult callback after the winning shot (D4); status of D3 and D4 stays pending approval until approved. Texts of D7 and D8 in spec §8 are added before steps 4a and 6 at the latest. Review by principal-reviewer. Separate PR of type docs on its own branch `docs/<kebab>`, merged before step 1a.
+1a. Core: configuration and placement validation (branch feat/rules-placement, approx. 120 lines of code and 250 tests). RulesConfig (boardWidth, boardHeight, fleet, moveTimeLimit, maxConsecutiveInvalidMoves; constants in companion object) with self-validation (empty fleet, size < 1 or size > max(width, height), limits <= 0); field `fleet: List<Int>` with duplicates (default in descending order: 5,4,4,3,3,3,2,2,2,2); Geometry (cells, edgeNeighbours, isOnBoard, allPositions); PlacementValidation (validatePlacement and separate functions isSizeRemaining, fitsOnBoard, overlapsAny, sharesEdgeWithAny; each rule in one function); FleetPlacement (placement phase state: accepted ships and remaining sizes); `remainingShipSizes(config, accepted)` returning sizes in the order from configuration. Tests: at least one non-square configuration (e.g. 6x4) for isOnBoard, cells, fitsOnBoard and the row-by-row order of cells.
+1b. Core: shots and end of game (branch feat/rules-shots, approx. 130 lines of code and 250 tests). TargetBoard (shoot, isFleetSunk); one shot-validity function (position on the board and not yet shot), with `unshotPositions` computed through it, row by row; `shoot` returns `Shot` from tournament.api with `sunkShip` set only on SUNK and containing the shot position; Turns with `nextShooter(shooter, result)` (shot result as a parameter; always the opponent) and rule `grantsExtraShot(result)` (currently false for MISS, HIT, SUNK), so the change "extra shot after a hit" is an edit of one function. Tests: at least one non-square configuration (e.g. 6x4) for the row-by-row order of unshotPositions; small golden log from §11 on a 5x3 board with fleet [2] instead of 4x4.
+2. Game loop (feat/game-loop, approx. 220): Game, Player, MoveAnswer, forfeits, drawing the first shooter, no compensating shot. Tests on scripted players.
+3. Bot guard (feat/bot-guard, approx. 120): GuardedBot, time measurement with an injected TimeSource in a worker thread, hard deadline + hangGrace, daemon thread. Before implementation ADR 0004 and review by principal-reviewer. TestTimeSource (500 and 501 ms) without sleep; hang test on a latch in real time.
+4a. Log writing (feat/game-log-writer, approx. 100): LogFormat, GameLogRecorder, GameLogFileWriter, golden logs from forfeits and a small match.
+4b. Log parser and validator (feat/game-log-validator, approx. 200): replay uses the rules core, so a rule change carries over to the validator.
+5. Baseline bot (feat/baseline-bot, approx. 80): RandomBot, random placement using validatePlacement. Shooting strategy to be decided (purely random, or hunting after a hit to finish off a ship).
+6. CLI (feat/cli-app, approx. 80): ./gradlew run plays one match, writes the log, ends with exitProcess.
+7. Tournament bot (in parallel from step 0; class name jd.mg.ships.bot.TournamentBot, public no-arg constructor):
+   - 7a placement (approx. 150): backtracking with a fallback layout, constants matching ADR 0002, test that the constants match RulesConfig.DEFAULT.
+   - 7b shooting (approx. 250, split into two PRs): hunt/target with probability density, deductions from §5 only along edges; review by principal-reviewer before implementation.
+   - 7c simulation: many seeds, move correctness, time below 50 ms, win percentage (branch test/bot-simulation).
+8. Closing: README (full bot class name and files to copy, including Bot.kt at its current path), AI_USAGE.md, sample log in the root, ./gradlew check, final review by principal-reviewer.
+
+Order: 0 → 1a → 1b → 2 → {3, 4a, 5} → 4b → 6 → 8. Step 7 runs in parallel, ready before 6 and 8.
+
+## Delivery
+- PR 1: this plan, from branch `docs/implementation-plan`.
+- Each following step is its own PR, branched from the current `main`, on the branch named in its step above (e.g. `feat/rules-placement`). Step 0 is a docs PR on its own branch `docs/<kebab>`, merged before step 1a.
+
+## Risks when changing rules live
+- The bot has its own board constants and a duplicate of the adjacency rule (ADR 0002): a change requires editing in two places, and the compatibility test enforces it.
+- The log validator must call nextShooter from the core, so a change of turn (e.g. an extra shot after a hit) carries over automatically.
+- Detekt: TooManyFunctions (11 per file), MagicNumber; to check whether NotImplementedDeclaration does not flag skeletons with TODO().
+- The bot is written in Java: null fields in the response; the guard checks the structure of the response.
+
+## Decisions
+| # | Decision | Status |
+|---|---|---|
+| D1 | Bot.kt stays in place; bot isolation by an import-scanning test (no source sets) | approved |
+| D2 | Core uses types from tournament.api as value types | approved |
+| D3 | remainingShipSizes in the order from configuration, spec fix | pending approval |
+| D4 | Timeout and exception in onShotResult after the winning shot do not change the result | pending approval |
+| D5 | boardWidth and boardHeight instead of boardSize | approved |
+| D6 | Timeout model: injected TimeSource, measurement in a worker thread, hard deadline, daemon thread, exitProcess | pending approval |
+| D7 | Log with timestamps at the moment of the event, written once at the end, file name from the instant of the first line | pending approval |
+| D8 | Exit code 0 for every played match; on log name collision an error and exit code 1 | pending approval |
+| D9 | No kotest; property tests as seeded loops | approved |
+| D10 | Classes jd.mg.ships.bot.TournamentBot and jd.mg.ships.baseline.RandomBot | pending approval |
+| D11 | Review of the plan by principal-reviewer before step 1 | approved |
+| D12 | Split of step 1 into 1a and 1b (and of 7b into two PRs) | approved |
+| D13 | Functions internal in the skeleton, because the tests call them | approved |
+| D14 | Commits of tests on feat/* have type feat: | approved |
+
+## Changes
+
+Changes to this plan made after its first version are appended here, newest last.
+Each entry: date, what changed, why.
+
+- 2026-12-01: incorporated principal-reviewer findings 1-4 (spec alignment with boardWidth/boardHeight, step 1a/1b signatures, non-square test requirement, delivery order). Remaining non-blocking review findings (step order with step 7, ADR 0004 before step 2, import-scan test ownership, differential test for the duplicated neighbour rule, junit-jupiter-params, NotImplementedDeclaration, java.* in the bot, timestamp monotonicity, CI performance limit) are pending user decisions.
