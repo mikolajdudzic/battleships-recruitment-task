@@ -1,0 +1,12 @@
+package jd.mg.ships.rules
+
+/** The two players of a game. */
+internal enum class PlayerId {
+    PLAYER_1,
+    PLAYER_2,
+    ;
+
+    /** The other player. */
+    val opponent: PlayerId
+        get() = TODO()
+}
