@@ -12,7 +12,23 @@ import kotlin.test.assertTrue
 class FleetPlacementTest {
     private fun ship(size: Int, x: Int, y: Int) = ShipPlacement(size, Position(x, y), HORIZONTAL)
 
-    /** Valid default fleet: horizontal ships in rows 0, 2, 4, 6 and 8, one-cell gaps everywhere. */
+    /**
+     * Valid default fleet: horizontal ships in rows 0, 2, 4, 6 and 8, one-cell gaps everywhere.
+     * Row = y, column = x, digit = ship size, `.` = empty.
+     *
+     * ```
+     * 55555.4444
+     * ..........
+     * 4444.333..
+     * ..........
+     * 333.333...
+     * ..........
+     * 22.22.22..
+     * ..........
+     * 22........
+     * ..........
+     * ```
+     */
     private val defaultLayout =
         listOf(
             ship(5, 0, 0),

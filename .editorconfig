@@ -12,3 +12,4 @@ indent_size = 4
 max_line_length = 120
 # Formatting that matches the IntelliJ IDEA default Kotlin code style.
 ktlint_code_style = intellij_idea
+ktlint_standard_blank-line-before-declaration = enabled

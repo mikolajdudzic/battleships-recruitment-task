@@ -24,6 +24,7 @@ data class RulesConfig(
         require(boardWidth >= 1) { "boardWidth must be at least 1, was $boardWidth" }
         require(boardHeight >= 1) { "boardHeight must be at least 1, was $boardHeight" }
         require(fleet.isNotEmpty()) { "fleet must not be empty" }
+
         val maxShipSize = maxOf(boardWidth, boardHeight)
         require(fleet.all { it in 1..maxShipSize }) { "every ship size must be in 1..$maxShipSize, was $fleet" }
         require(moveTimeLimit.isPositive()) { "moveTimeLimit must be positive, was $moveTimeLimit" }
