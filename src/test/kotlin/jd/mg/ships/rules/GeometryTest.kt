@@ -44,7 +44,7 @@ class GeometryTest {
     }
 
     @Test
-    fun `edge neighbours are the four orthogonal cells and no diagonals`() {
+    fun `inner cell has four edge neighbours and no diagonals`() {
         val neighbours = geometry.edgeNeighbourList(Position(3, 3))
         assertEquals(4, neighbours.size)
         assertEquals(
@@ -57,10 +57,35 @@ class GeometryTest {
     }
 
     @Test
-    fun `edge neighbours include off-board cells`() {
+    fun `corner cell has only its two on-board edge neighbours`() {
         assertEquals(
-            setOf(Position(-1, 0), Position(1, 0), Position(0, -1), Position(0, 1)),
+            setOf(Position(1, 0), Position(0, 1)),
             geometry.edgeNeighbourList(Position(0, 0)).toSet(),
+        )
+        assertEquals(2, geometry.edgeNeighbourList(Position(0, 0)).size)
+    }
+
+    @Test
+    fun `edge cell has only its three on-board edge neighbours`() {
+        assertEquals(
+            setOf(Position(1, 4), Position(0, 3), Position(0, 5)),
+            geometry.edgeNeighbourList(Position(0, 4)).toSet(),
+        )
+        assertEquals(
+            setOf(Position(9, 3), Position(8, 4), Position(9, 5)),
+            geometry.edgeNeighbourList(Position(9, 4)).toSet(),
+        )
+    }
+
+    @Test
+    fun `edge neighbours on a 6x4 board keep x and y apart`() {
+        assertEquals(
+            setOf(Position(4, 3), Position(5, 2)),
+            smallGeometry.edgeNeighbourList(Position(5, 3)).toSet(),
+        )
+        assertEquals(
+            setOf(Position(4, 0), Position(5, 1)),
+            smallGeometry.edgeNeighbourList(Position(5, 0)).toSet(),
         )
     }
 
