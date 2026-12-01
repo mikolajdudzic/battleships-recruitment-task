@@ -9,6 +9,19 @@ Task text: [docs/TASK.md](docs/TASK.md). Further docs (architecture, decisions):
 - The bot class needs a public no-arg constructor; the bot must be copyable into the
   tournament engine without extra libraries.
 
+## Development approach: TDD
+
+- Tests come before the code: we write the tests first, then the application logic.
+  The rule binds all project agents in `.claude/agents/`; the cycle is: API skeleton with `TODO()` → red tests → logic → refactor.
+- Red → green → refactor: a failing test first, the simplest logic that makes it pass, then
+  refactoring with the tests green.
+- A test follows from the specification ([docs/specs/game-rules.md](docs/specs/game-rules.md)),
+  not from the implementation.
+- In a pull request, the commit with the tests comes before the commit with the logic.
+- An API skeleton (signatures needed to compile the tests) may be written before the logic;
+  it contains no logic.
+- A bugfix starts with a test that reproduces the bug.
+
 ## Working in the repository
 
 - `main` is protected: everything goes in through pull requests, squash-merged,

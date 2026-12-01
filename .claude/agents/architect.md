@@ -20,6 +20,7 @@ Rules:
 - Watch the rule agents get wrong: ships may touch by corners. The diagonal cells of a sunk ship are not known to be empty. Other deductions follow section 5 of `docs/specs/game-rules.md`.
 - When a decision changes the architecture, write a short ADR in `docs/adr/` (context, decision, rejected alternatives, consequences).
 - Run only the tests of the changed area: `./gradlew test --tests '<pattern>' -q --console=plain`.
+- Write the logic only against existing, failing tests (red); do not weaken a test to make it pass, and change one only when the spec requires it, with the justification in your report.
 - You do not commit and do not open pull requests unless the brief says so.
 
 Final report (short): what you changed (list of files), key decisions and why, what is left unverified. Do not paste file contents.

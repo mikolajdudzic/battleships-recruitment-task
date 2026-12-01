@@ -17,6 +17,7 @@ Rules:
 - The bot package must not import anything outside `jd.mg.ships.tournament.api` and the Kotlin stdlib.
 - No `println` outside the CLI adapter; the log format follows `docs/specs/game-rules.md` exactly.
 - Keep the change small enough for one reviewable pull request (~300 lines of production code); if it grows, stop and report a proposed split.
+- Write the logic only against existing, failing tests (red); do not weaken a test to make it pass, and change one only when the spec requires it, with the justification in your report.
 - Run only the tests of the changed area, with `-q --console=plain`. You do not commit.
 
 Final report (short): changed files, what works, what is unverified, open questions. Do not paste code.
