@@ -213,7 +213,10 @@ A *move* is one answer to `placeShip` or `chooseShot`.
   bookkeeping. **Exception:** after the winning shot the game is already decided, so a
   timeout or an exception in that `onShotResult` call does not change the result: the
   shooter still wins, `game-over` reports that win and `total-shots` includes the winning
-  shot (consistent with section 8.1, point 5).
+  shot (consistent with section 8.1, point 5). **[Interpretation]** A timeout of
+  `onShotResult` after a valid shot that does not win is a forfeit, but the shot is already
+  resolved: it is logged (`shot` / `enemy-shot`) and counted in `total-shots` /
+  `enemy-total-shots` first, and then the shooter loses.
 - The engine never trusts the bot: every move is validated, every exception caught, every
   call guarded. The program finishes and exits after writing the log, even if an abandoned
   bot call is still running.
@@ -356,6 +359,9 @@ Use these as test vectors. The sample will be copied to `src/test/resources/`.
   `onShotResult` lets the game go on.
 - A timeout and, separately, an exception in the `onShotResult` of the winning shot: the log
   still ends with `game-over` reporting the shooter's win.
+- A timeout in the `onShotResult` of a valid shot that does not win: the shot line is in the
+  log and counted in `total-shots` / `enemy-total-shots`, then `game-over` reports the
+  shooter's loss.
 - One expected log for a forfeit during placement and one for a forfeit during shooting.
 - One complete game on a tiny non-square configuration (for example a 5 × 3 board, i.e.
   `boardWidth` = 5 and `boardHeight` = 3, with fleet `[2]`) with its expected log. It also
