@@ -1,0 +1,86 @@
+# .github/workflows/pr-naming.yml
+#
+# Enforces the git naming convention (see CONTRIBUTING.md / docs):
+#   PR title: "<emoji> <type>: <description>"
+#   Branch:   "<type>/<short-kebab-description>"
+#
+# Uses only the official actions/github-script – no third-party actions.
+# The PR title and branch name are read inside JavaScript from the event payload,
+# never interpolated into a shell `run:` step (prevents script injection).
+
+name: PR naming
+
+on:
+  pull_request:
+    # `synchronize` is needed so the required status check is reported on every new head commit
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # Bot-generated PRs (e.g. Dependabot) follow their own naming
+    if: github.actor != 'dependabot[bot]'
+    steps:
+      - name: Validate PR title and branch name
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const EMOJI_BY_TYPE = {
+              feat: '✨',
+              fix: '🐛',
+              docs: '📝',
+              test: '✅',
+              refactor: '♻️',
+              perf: '⚡',
+              style: '🎨',
+              build: '📦',
+              ci: '👷',
+              chore: '🔧',
+              revert: '⏪',
+            };
+            const TYPES = Object.keys(EMOJI_BY_TYPE);
+
+            // gitmoji sometimes includes U+FE0F (variation selector), e.g. ♻️ vs ♻ or ⚡️ vs ⚡.
+            // Both render identically, so compare without it.
+            const normalizeEmoji = (value) => value.replace(/️/g, '');
+
+            const { title, head } = context.payload.pull_request;
+            const branch = head.ref;
+            const errors = [];
+
+            const match = title.match(/^(\S+) ([a-z]+)(!)?: (.+)$/u);
+            if (!match) {
+              core.setFailed(
+                `PR title must match "<emoji> <type>: <description>", got: "${title}"\n` +
+                `Example: "📝 docs: add ADR for bot isolation"`,
+              );
+              return;
+            }
+            const [, emoji, type, , description] = match;
+
+            if (!TYPES.includes(type)) {
+              errors.push(`Unknown type "${type}". Allowed: ${TYPES.join(', ')}`);
+            } else if (normalizeEmoji(emoji) !== normalizeEmoji(EMOJI_BY_TYPE[type])) {
+              errors.push(`Type "${type}" requires emoji ${EMOJI_BY_TYPE[type]}, got ${emoji}`);
+            }
+
+            if (!/^[a-z]/.test(description)) {
+              errors.push(`Description must start with a lowercase letter: "${description}"`);
+            }
+            if (description.endsWith('.')) {
+              errors.push(`Description must not end with a period: "${description}"`);
+            }
+
+            const branchPattern = new RegExp(`^${type}/[a-z0-9]+(-[a-z0-9]+)*$`);
+            if (!branchPattern.test(branch)) {
+              errors.push(`Branch "${branch}" must match "${type}/<short-kebab-description>"`);
+            }
+
+            if (errors.length > 0) {
+              core.setFailed(errors.join('\n'));
+            } else {
+              core.info(`OK: "${title}" on branch "${branch}"`);
+            }
