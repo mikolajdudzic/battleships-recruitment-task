@@ -17,18 +17,22 @@ architectural). Statements not marked are taken from the sources.
 
 ## 1. Board and rules configuration
 
-- Square board, 10 × 10 cells. Each player has one board; a player shoots at the
+- A rectangular board of `boardWidth` × `boardHeight` cells, by default 10 × 10 (the
+  TASK.md board). **[Interpretation]** The board need not be square; nothing in the rules
+  may assume `boardWidth == boardHeight`. Each player has one board; a player shoots at the
   opponent's board.
 - `Position(x, y)`: `x` is the column, `y` is the row. `(0,0)` is the top-left cell,
-  `(9,9)` the bottom-right one. Valid coordinates are `0..9`.
-- All rule parameters live in **one rules configuration object**: board size, fleet, the
-  per-move time limit (500 ms) and the number of consecutive invalid moves that loses (3).
-  No magic numbers elsewhere. The configuration validates itself: non-empty fleet, every
-  size at least 1 and at most the board dimension.
+  `(boardWidth - 1, boardHeight - 1)` the bottom-right one (`(9,9)` by default). A position
+  is on the board if and only if `x in 0 until boardWidth` and `y in 0 until boardHeight`.
+- All rule parameters live in **one rules configuration object**: board width and height,
+  fleet, the per-move time limit (500 ms) and the number of consecutive invalid moves that
+  loses (3). No magic numbers elsewhere. The configuration validates itself: `boardWidth`
+  and `boardHeight` at least 1, non-empty fleet, every size at least 1 and at most
+  `max(boardWidth, boardHeight)`.
 - TASK.md says the technical interview includes a live change in the code.
-  **[Interpretation]** It may well be a change of a rule (board size, fleet, a limit), so
-  each rule, such as "corner touch is allowed" or "the turn passes after every valid shot",
-  lives in exactly one function.
+  **[Interpretation]** It may well be a change of a rule (board width or height, fleet, a
+  limit), so each rule, such as "corner touch is allowed" or "the turn passes after every
+  valid shot", lives in exactly one function.
 
 ## 2. Fleet
 
@@ -39,7 +43,8 @@ architectural). Statements not marked are taken from the sources.
 | 3 | 3 |
 | 2 | 4 |
 
-- 10 ships, 30 of 100 cells (a dense board). Both players have the same fleet.
+- 10 ships, 30 of 100 cells on the default 10 × 10 board (a dense board). Both players have
+  the same fleet.
 - A ship is a straight line of `size` cells. It never changes after placement.
 
 ## 3. Ship placement
@@ -58,7 +63,7 @@ is valid (3.2) and how the bot and the engine exchange placements (3.3).
 ### 3.2 A placement is valid if and only if
 
 1. its `size` is one of the sizes still to be placed (see 3.3),
-2. every cell lies on the board (`0..9` in both coordinates),
+2. every cell lies on the board (`x in 0 until boardWidth`, `y in 0 until boardHeight`),
 3. no cell is shared with an already accepted ship (**overlap**),
 4. no cell is **edge-adjacent** to a cell of an already accepted ship.
 
@@ -79,9 +84,18 @@ Examples (size 2 ships):
 | `(0,0)` H → `(0,0),(1,0)` | `(0,1)` H → `(0,1),(1,1)` | invalid, shared edge (side by side) |
 | `(0,0)` H → `(0,0),(1,0)` | `(1,0)` V → `(1,0),(1,1)` | invalid, overlap at `(1,0)` |
 
-Bounds examples: size 5 horizontal at `(5,0)` fits (`x` = 5..9), at `(6,0)` does not.
-Size 4 vertical at `(0,6)` fits (`y` = 6..9), at `(0,7)` does not. Negative coordinates are
-off the board.
+Bounds rule: a `HORIZONTAL` ship fits if and only if `x >= 0`, `x + size <= boardWidth` and
+`y in 0 until boardHeight`; a `VERTICAL` ship fits if and only if `y >= 0`,
+`y + size <= boardHeight` and `x in 0 until boardWidth`.
+
+Bounds examples on the default 10 × 10 board: size 5 horizontal at `(5,0)` fits
+(`x` = 5..9), at `(6,0)` does not. Size 4 vertical at `(0,6)` fits (`y` = 6..9), at `(0,7)`
+does not. Negative coordinates are off the board.
+
+Bounds examples on a non-square 6 × 4 board (`boardWidth` = 6, `boardHeight` = 4): size 5
+horizontal at `(1,0)` fits (`x` = 1..5), at `(2,0)` does not; size 5 vertical at `(0,0)`
+does not fit (`y` would reach 4). Size 4 vertical at `(5,0)` fits (`y` = 0..3), at `(0,1)`
+does not. `(5,3)` is the bottom-right cell; `(3,5)` is off the board.
 
 ### 3.3 Placement protocol
 
@@ -126,12 +140,13 @@ the first shot line in the log is an `enemy-shot`.
 
 ### 4.1 Shots
 
-- A shot is valid if its cell is on the board and has **not been shot before by the same
-  player** at that opponent board. Any such cell is allowed, **including cells that can be
-  deduced to be empty** (next to a sunk ship, etc.).
+- A shot is valid if its cell is on the board (section 1) and has **not been shot before by
+  the same player** at that opponent board. Any such cell is allowed, **including cells that
+  can be deduced to be empty** (next to a sunk ship, etc.).
 - `chooseShot(availablePositions)` receives exactly the cells the bot has not shot yet
-  (all 100 on the first shot). **[Interpretation]** Their order is unspecified. The returned
-  position must be one of them. Anything else is an invalid move.
+  (all `boardWidth × boardHeight` cells on the first shot, 100 by default).
+  **[Interpretation]** Their order is unspecified. The returned position must be one of
+  them. Anything else is an invalid move.
 - Result of a valid shot:
   - `MISS` – the cell holds no ship.
   - `HIT` – the cell holds a ship that still has unhit cells afterwards.
@@ -198,7 +213,8 @@ A *move* is one answer to `placeShip` or `chooseShot`.
   call guarded. The program finishes and exits after writing the log, even if an abandoned
   bot call is still running.
 - The engine passes the bot fresh read-only copies of its lists, in a deterministic order
-  (sizes as in the configuration, positions row by row).
+  (sizes as in the configuration, positions row by row: `y` in the outer loop, `x` in the
+  inner one, i.e. `(0,0), (1,0), …, (boardWidth - 1, 0), (0,1), …`).
 - A forfeit ends the game at once; the forfeiting player loses. Only valid shots count in
   `total-shots` / `enemy-total-shots`.
 
@@ -211,9 +227,9 @@ A *move* is one answer to `placeShip` or `chooseShot`.
 - The bot depends only on `jd.mg.ships.tournament.api` and the Kotlin stdlib, so its source
   files can be copied into the organiser's engine. It must not import the engine.
 - It learns the fleet from `remainingShipSizes` at its first `placeShip`. It is **not**
-  given the board size before it has to place ships, so the board size is a constant inside
-  the bot package (the engine has its own configuration). A test asserts that the two agree
-  for the default rules.
+  given the board width and height before it has to place ships, so they are constants
+  inside the bot package (the engine has its own configuration). A test asserts that the two
+  agree for the default rules.
 - `ownFleet` and `availablePositions` override whatever the bot remembers. A **retry** is
   detectable: `placeShip` is called with the same `ownFleet` as the last time, or
   `chooseShot` is called again with no `onShotResult` in between. On a retry the bot must
@@ -281,9 +297,10 @@ res        = "miss" | "hit" | "sunk ship-size=" n
    `game-over`, then `enemy-ship` lines. Time stamps do not decrease.
 2. Each fleet is valid by 3.2, ship by ship. Unless the game was forfeited during
    placement, each fleet equals the configured fleet as a multiset.
-3. Shots alternate strictly. Each player's positions are on the board and unique. Replaying
-   every shot against the other player's fleet reproduces its `miss` / `hit` /
-   `sunk ship-size=n`. No shot follows the final sink.
+3. Shots alternate strictly. Each player's positions are on the board of the configuration
+   the validator is given (`x in 0 until boardWidth`, `y in 0 until boardHeight`) and
+   unique. Replaying every shot against the other player's fleet reproduces its `miss` /
+   `hit` / `sunk ship-size=n`. No shot follows the final sink.
 4. `total-shots` is the number of `shot` lines, `enemy-total-shots` the number of
    `enemy-shot` lines.
 5. If the replay sinks a whole fleet, the result agrees with it (player 1's fleet sunk:
@@ -305,9 +322,10 @@ res        = "miss" | "hit" | "sunk ship-size=" n
 8. The game ends at the last sink, with no compensating shot for the other player.
 9. `Shot.sunkShip` is set on `SUNK`; `ship-size` appears in the log only for `sunk`.
 10. `(x, y)` is column, row. Row-major indexing is `grid[y][x]`; `grid[x][y]` is the classic
-    bug.
-11. The bot has no board size before its first `chooseShot`; a placement is checked against
-    its own constant.
+    bug. A swap of `x` and `y` (or of `boardWidth` and `boardHeight`) goes unnoticed on a
+    square board, so tests of bounds and cell order need a non-square board (e.g. 6 × 4).
+11. The bot has no board width or height before its first `chooseShot`; a placement is
+    checked against its own constants.
 12. A retried move must differ from the invalid one the bot just gave.
 
 ## 10. Sample log facts (verified by replaying it)
@@ -331,5 +349,6 @@ Use these as test vectors. The sample will be copied to `src/test/resources/`.
 - A timeout in each of `placeShip`, `chooseShot` and `onShotResult`; an exception in
   `onShotResult` lets the game go on.
 - One expected log for a forfeit during placement and one for a forfeit during shooting.
-- One complete game on a tiny configuration (for example a 4 × 4 board with fleet `[2]`) with
-  its expected log. It also proves that the rules are parametrised.
+- One complete game on a tiny non-square configuration (for example a 5 × 3 board, i.e.
+  `boardWidth` = 5 and `boardHeight` = 3, with fleet `[2]`) with its expected log. It also
+  proves that the rules are parametrised.
