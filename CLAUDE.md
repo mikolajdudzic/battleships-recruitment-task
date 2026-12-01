@@ -1,7 +1,7 @@
 # Battleships recruitment task
 
-A Kotlin implementation of the battleships game and a tournament bot (recruitment task for
-Jakdojade). The full task text is in [docs/TASK.md](docs/TASK.md).
+A Kotlin implementation of the battleships game and a tournament bot (a recruitment task).
+The full task text is in [docs/TASK.md](docs/TASK.md).
 
 ## What is in the repository
 
