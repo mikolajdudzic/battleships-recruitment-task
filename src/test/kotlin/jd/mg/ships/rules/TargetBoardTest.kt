@@ -26,7 +26,7 @@ class TargetBoardTest {
 
     private fun defaultBoard(vararg ships: ShipPlacement) = TargetBoard(RulesConfig.DEFAULT, ships.toList())
 
-    private fun TargetBoard.shootAll(positions: List<Position>): List<Shot> = positions.map { shoot(it) }
+    private fun TargetBoard.shootList(positions: List<Position>): List<Shot> = positions.map { shoot(it) }
 
     @Test
     fun `positions on the board that were not shot are valid`() {
@@ -67,7 +67,7 @@ class TargetBoardTest {
     @Test
     fun `cells next to a sunk ship are still valid shots`() {
         val board = defaultBoard(ship(2, 4, 4))
-        board.shootAll(listOf(pos(4, 4), pos(5, 4)))
+        board.shootList(listOf(pos(4, 4), pos(5, 4)))
         assertTrue(board.isValidShot(pos(3, 4)))
         assertTrue(board.isValidShot(pos(6, 4)))
         assertTrue(board.isValidShot(pos(4, 3)))
@@ -159,7 +159,7 @@ class TargetBoardTest {
     fun `hitting the last cell of a horizontal ship returns SUNK with the exact placement`() {
         val placement = ship(3, 2, 4, HORIZONTAL)
         val board = defaultBoard(placement)
-        val shots = board.shootAll(listOf(pos(2, 4), pos(4, 4), pos(3, 4)))
+        val shots = board.shootList(listOf(pos(2, 4), pos(4, 4), pos(3, 4)))
         assertEquals(listOf(HIT, HIT, SUNK), shots.map { it.result })
         assertEquals(Shot(pos(3, 4), SUNK, placement), shots.last())
     }
@@ -168,7 +168,7 @@ class TargetBoardTest {
     fun `hitting the last cell of a vertical ship returns SUNK with the exact placement`() {
         val placement = ship(4, 7, 2, VERTICAL)
         val board = defaultBoard(placement)
-        val shots = board.shootAll(listOf(pos(7, 5), pos(7, 2), pos(7, 4), pos(7, 3)))
+        val shots = board.shootList(listOf(pos(7, 5), pos(7, 2), pos(7, 4), pos(7, 3)))
         assertEquals(listOf(HIT, HIT, HIT, SUNK), shots.map { it.result })
         assertEquals(placement, shots.last().sunkShip)
         assertEquals(pos(7, 3), shots.last().position)
@@ -187,7 +187,7 @@ class TargetBoardTest {
     fun `the sunk ship placement contains the shot position`() {
         val placement = ship(2, 3, 3, VERTICAL)
         val board = defaultBoard(placement)
-        val shots = board.shootAll(listOf(pos(3, 3), pos(3, 4)))
+        val shots = board.shootList(listOf(pos(3, 3), pos(3, 4)))
         val sunk = shots.last().sunkShip
         assertEquals(placement, sunk)
         assertEquals(pos(3, 4), shots.last().position)
@@ -199,7 +199,7 @@ class TargetBoardTest {
         val first = ship(2, 0, 0)
         val second = ship(2, 0, 2)
         val board = defaultBoard(first, second)
-        val shots = board.shootAll(listOf(pos(0, 0), pos(1, 0)))
+        val shots = board.shootList(listOf(pos(0, 0), pos(1, 0)))
         assertEquals(Shot(pos(1, 0), SUNK, first), shots.last())
         assertFalse(board.isFleetSunk)
     }
@@ -209,7 +209,7 @@ class TargetBoardTest {
         val first = ship(2, 0, 0)
         val second = ship(2, 0, 2)
         val board = defaultBoard(first, second)
-        board.shootAll(listOf(pos(0, 0), pos(1, 0), pos(0, 2)))
+        board.shootList(listOf(pos(0, 0), pos(1, 0), pos(0, 2)))
         assertFalse(board.isFleetSunk)
         val last = board.shoot(pos(1, 2))
         assertEquals(Shot(pos(1, 2), SUNK, second), last)
@@ -220,7 +220,7 @@ class TargetBoardTest {
     fun `a vertical ship along the long edge of a 6x4 board is sunk cell by cell`() {
         val placement = ship(4, 5, 0, VERTICAL)
         val board = TargetBoard(smallConfig(6, 4, 4), listOf(placement))
-        val shots = board.shootAll(listOf(pos(5, 3), pos(5, 0), pos(5, 2), pos(5, 1)))
+        val shots = board.shootList(listOf(pos(5, 3), pos(5, 0), pos(5, 2), pos(5, 1)))
         assertEquals(listOf(HIT, HIT, HIT, SUNK), shots.map { it.result })
         assertEquals(placement, shots.last().sunkShip)
         assertTrue(board.isFleetSunk)
@@ -229,7 +229,7 @@ class TargetBoardTest {
     @Test
     fun `unshot positions on a 6x4 board keep row-major order when cells are missing`() {
         val board = TargetBoard(smallConfig(6, 4, 2), listOf(ship(2, 0, 0)))
-        board.shootAll(listOf(pos(1, 0), pos(5, 3), pos(0, 2)))
+        board.shootList(listOf(pos(1, 0), pos(5, 3), pos(0, 2)))
         val unshot = board.unshotPositionList()
         assertEquals(21, unshot.size)
         assertEquals(listOf(pos(0, 0), pos(2, 0)), unshot.take(2))
@@ -243,7 +243,7 @@ class TargetBoardTest {
         val fleet = mutableListOf(ship(2, 0, 0))
         val board = TargetBoard(RulesConfig.DEFAULT, fleet)
         fleet.clear()
-        val shots = board.shootAll(listOf(pos(0, 0), pos(1, 0)))
+        val shots = board.shootList(listOf(pos(0, 0), pos(1, 0)))
         assertEquals(SUNK, shots.last().result)
         assertTrue(board.isFleetSunk)
     }
@@ -264,7 +264,7 @@ class TargetBoardTest {
         val first = ship(2, 0, 0)
         val second = ship(2, 2, 1, VERTICAL)
         val board = defaultBoard(first, second)
-        board.shootAll(listOf(pos(0, 0), pos(1, 0)))
+        board.shootList(listOf(pos(0, 0), pos(1, 0)))
         assertEquals(Shot(pos(2, 0), MISS, null), board.shoot(pos(2, 0)))
         assertEquals(Shot(pos(0, 1), MISS, null), board.shoot(pos(0, 1)))
     }
@@ -274,7 +274,7 @@ class TargetBoardTest {
         val first = ship(2, 0, 0)
         val second = ship(2, 2, 1, VERTICAL)
         val board = defaultBoard(first, second)
-        board.shootAll(listOf(pos(0, 0), pos(1, 0)))
+        board.shootList(listOf(pos(0, 0), pos(1, 0)))
         assertEquals(Shot(pos(2, 1), HIT, null), board.shoot(pos(2, 1)))
     }
 
@@ -295,7 +295,7 @@ class TargetBoardTest {
     @Test
     fun `the fleet is sunk only after the last cell of the last ship`() {
         val board = defaultBoard(ship(2, 0, 0), ship(1, 5, 5))
-        board.shootAll(listOf(pos(0, 0), pos(1, 0)))
+        board.shootList(listOf(pos(0, 0), pos(1, 0)))
         assertFalse(board.isFleetSunk)
         board.shoot(pos(5, 5))
         assertTrue(board.isFleetSunk)
