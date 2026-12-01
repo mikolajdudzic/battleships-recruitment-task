@@ -30,7 +30,7 @@ Kotlin.
 
 ### Kontrakt turniejowy
 
-Zaimplementuj interfejs `Bot` z pliku [Bot.kt](Bot.kt). Zachowaj pakiet, nazwy i sygnatury publicznych typów z tego pliku. Klasa bota musi mieć publiczny konstruktor bez argumentów. W `README.md` podaj pełną nazwę klasy i wskaż pliki źródłowe potrzebne do jej uruchomienia.
+Zaimplementuj interfejs `Bot` z pliku [Bot.kt](../src/main/kotlin/jd/mg/ships/tournament/api/Bot.kt). Zachowaj pakiet, nazwy i sygnatury publicznych typów z tego pliku. Klasa bota musi mieć publiczny konstruktor bez argumentów. W `README.md` podaj pełną nazwę klasy i wskaż pliki źródłowe potrzebne do jej uruchomienia.
 
 - `placeShip` dostaje dotychczas zaakceptowane statki bota i listę rozmiarów, które pozostały do obsadzenia. Bot zwraca pozycję, kierunek i rozmiar jednego kolejnego statku.
 - `chooseShot` dostaje pozycje, w które można oddać strzał. `onShotResult` przekazuje wynik poprawnego własnego strzału. Wynik `SUNK` zawiera dokładne położenie i rozmiar zatopionego statku.

@@ -5,9 +5,13 @@ The full task text is in [docs/TASK.md](docs/TASK.md).
 
 ## What is in the repository
 
-The repository is at an early stage: tooling and documentation only, no application code yet.
+The repository is at an early stage: tooling, documentation and the tournament contract
+(bot interface), but no game implementation yet.
 
 - `docs/TASK.md` – the original task description.
+- `docs/ships-game-20261119-195948.log` – sample game log from the task, reference for the log format.
+- `src/main/kotlin/jd/mg/ships/tournament/api/Bot.kt` – the tournament contract from the task.
+  Do not change its package, names or signatures; the bot class needs a public no-arg constructor.
 - `.claude/agents/` – project subagents (architect, implementer, test-writer,
   pre-commit-reviewer, principal-reviewer, runner, chores).
 - `.claude/skills/git-naming/` – the git naming convention (see below).
