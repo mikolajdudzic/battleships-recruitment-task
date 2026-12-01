@@ -110,12 +110,11 @@ does not. `(5,3)` is the bottom-right cell; `(3,5)` is off the board.
   The order of both lists is not specified. A bot treats `ownFleet` as a set and does not
   rely on the order of `remainingShipSizes`; our engine passes both in a fixed order
   (`ownFleet` in acceptance order, `remainingShipSizes` in the order of the fleet in the
-  configuration, which is descending for the default fleet). Placing a ship removes one
-  occurrence of its size and keeps the order of the rest.
+  configuration, which is descending for the default fleet).
 - The bot chooses which of the remaining sizes to place next.
 - A valid answer is added to `ownFleet` and one occurrence of its size is removed from
-  `remainingShipSizes`. An invalid answer changes nothing and the same player is asked again
-  (see section 6).
+  `remainingShipSizes`; the order of the remaining sizes is kept. An invalid answer changes
+  nothing and the same player is asked again (see section 6).
 - **Invariant for the bot:** because the board is dense, a bot that places greedily can
   dead-end (no valid placement is left for a remaining size). Before returning a ship, the
   bot must hold a complete valid fleet that contains every ship accepted so far. It gets
@@ -164,7 +163,8 @@ the first shot line in the log is an `enemy-shot`.
 - **The bot never sees the opponent's shots.** `onShotResult` reports only the bot's own valid
   shots. There is no callback for the opponent's move or for the end of the game.
   **[Interpretation]** Our engine calls `onShotResult` for every valid shot of the bot,
-  including the winning one, and calls no bot method after the game has ended.
+  including the winning one, and calls no bot method after the game has ended. The winning
+  shot's `onShotResult` is the last call; a failure in it is ignored (section 6).
 - A new bot instance is created **for every game**. No learning between games.
   **[Interpretation]** The bot also keeps no static mutable state, so several games may
   share one JVM.
@@ -212,7 +212,8 @@ A *move* is one answer to `placeShip` or `chooseShot`.
   exception is caught and ignored and the game goes on. A bot keeps `onShotResult` to cheap
   bookkeeping. **Exception:** after the winning shot the game is already decided, so a
   timeout or an exception in that `onShotResult` call does not change the result: the
-  shooter still wins and the log shows no forfeit.
+  shooter still wins, `game-over` reports that win and `total-shots` includes the winning
+  shot (consistent with section 8.1, point 5).
 - The engine never trusts the bot: every move is validated, every exception caught, every
   call guarded. The program finishes and exits after writing the log, even if an abandoned
   bot call is still running.
@@ -319,7 +320,8 @@ res        = "miss" | "hit" | "sunk ship-size=" n
 2. **No extra shot after a hit.** The turn always passes after a valid shot.
 3. **A dense board:** random placement needs retries or backtracking, and a greedy fleet can
    dead-end.
-4. `placeShip` places **one ship per call**, and `remainingShipSizes` has duplicates.
+4. `placeShip` places **one ship per call**, and `remainingShipSizes` has duplicates (do not
+   rely on its order).
 5. The bot never sees the opponent's shots. `onShotResult` is only for its own shots.
 6. A new bot instance per game; no state shared between games.
 7. The returned shot must come from `availablePositions`. A known-empty cell is still legal.
@@ -352,6 +354,8 @@ Use these as test vectors. The sample will be copied to `src/test/resources/`.
   loses on the third; invalid, valid, invalid, invalid, valid continues.
 - A timeout in each of `placeShip`, `chooseShot` and `onShotResult`; an exception in
   `onShotResult` lets the game go on.
+- A timeout and, separately, an exception in the `onShotResult` of the winning shot: the log
+  still ends with `game-over` reporting the shooter's win.
 - One expected log for a forfeit during placement and one for a forfeit during shooting.
 - One complete game on a tiny non-square configuration (for example a 5 × 3 board, i.e.
   `boardWidth` = 5 and `boardHeight` = 3, with fleet `[2]`) with its expected log. It also

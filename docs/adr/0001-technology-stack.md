@@ -1,6 +1,6 @@
 # ADR 0001: Technology stack
 
-- **Status:** Accepted
+- **Status:** Accepted (section on the bot source set amended by ADR 0003)
 - **Date:** 2026-12-01
 
 ## Context
