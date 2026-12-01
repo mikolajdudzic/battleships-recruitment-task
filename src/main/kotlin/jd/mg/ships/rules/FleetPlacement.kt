@@ -22,6 +22,7 @@ internal class FleetPlacement(config: RulesConfig) {
     /** Accepts [placement] and returns true if it is valid; otherwise changes nothing and returns false. */
     fun place(placement: ShipPlacement): Boolean {
         val valid = validation.validatePlacement(acceptedShips, placement)
+
         if (valid) acceptedShips += placement
         return valid
     }

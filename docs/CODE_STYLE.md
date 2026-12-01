@@ -20,14 +20,20 @@ convention.
 
 ## Blank lines
 
-- In a block with `require` calls, keep the `require` calls together and separate a `val` from them
-  with one blank line above and below it.
+- In production code a group of local `val` declarations is separated from the statement that
+  follows it (`require`, `if`, `return`) by one blank line. In a block with `require` calls, keep
+  the `require` calls together and put the `val` between two blank lines.
 - Consecutive declarations (`val` after `val`) have no blank lines between them.
+- Tests keep the compact arrange, act, assert layout and are not bound by the two rules above.
 - A blank line before a declaration that follows other statements is a ktlint rule
   (`ktlint_standard_blank-line-before-declaration`).
 
+## Formatting
+
+- A multi-line `&&` or `||` chain keeps the continuation indent that ktlint (`standard:indent`)
+  requires. Flush-left chains are not possible without turning the whole indent check off.
+
 ## Not enforced by a tool
 
-- Naming of list-returning functions and the nesting rule are review conventions.
-  ktlint `indent` forces the continuation indent in a multi-line `&&` chain, so that style
-  is not configurable without turning the whole indent check off.
+- Naming of list-returning functions, the rule against mutating collections, the nesting rule
+  (it applies to tests too) and the blank lines around `val` are review conventions.

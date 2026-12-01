@@ -30,6 +30,7 @@ internal class PlacementValidation(private val config: RulesConfig) {
     /** Rule 3: some cell is shared with an accepted ship. */
     fun overlapsAny(accepted: List<ShipPlacement>, placement: ShipPlacement): Boolean {
         val occupied = accepted.flatMap(geometry::shipCellList).toSet()
+
         return geometry.shipCellList(placement).any { it in occupied }
     }
 

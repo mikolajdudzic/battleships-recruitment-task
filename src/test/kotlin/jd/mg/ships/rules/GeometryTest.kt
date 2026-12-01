@@ -131,9 +131,11 @@ class GeometryTest {
         assertTrue(all.all { geometry.isOnBoard(it) })
     }
 
+    private fun rowOfSixCells(y: Int) = (0 until 6).map { x -> Position(x, y) }
+
     @Test
     fun `allPositionList of a 6x4 board goes row by row with y in the outer loop`() {
-        val expected = (0 until 4).flatMap { y -> (0 until 6).map { x -> Position(x, y) } }
+        val expected = rowOfSixCells(0) + rowOfSixCells(1) + rowOfSixCells(2) + rowOfSixCells(3)
         val actual = smallGeometry.allPositionList()
         assertEquals(24, actual.size)
         assertEquals(expected, actual)
