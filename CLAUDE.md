@@ -24,10 +24,7 @@ Task text: [docs/TASK.md](docs/TASK.md). Further docs (architecture, decisions):
 
 ## Code conventions
 
-- A function that returns a `List` has a name ending in `List` (`shipCellList`, `edgeNeighbourList`),
-  so the return type is visible at the call site.
-- Rule parameters (such as `RulesConfig`) are held by the class that applies the rules, not passed
-  to every function.
+Code style rules live in [docs/CODE_STYLE.md](docs/CODE_STYLE.md). Follow them and keep them there.
 
 ## Working in the repository
 
