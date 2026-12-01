@@ -16,3 +16,5 @@ build/
 
 # Claude Code: personal, machine-local settings
 .claude/settings.local.json
+# Claude Code: local git worktrees of agent sessions
+.claude/worktrees/

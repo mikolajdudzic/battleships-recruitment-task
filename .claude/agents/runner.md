@@ -13,6 +13,7 @@ You run the command named in the brief (or the narrowest sensible one) and repor
   - linters: `./gradlew ktlintCheck detekt -q --console=plain`
   - full check (only when the brief asks): `./gradlew check -q --console=plain`
   - simulation: the command given in the brief or in `README.md`
+- When the brief says the tests come before the logic, first confirm the red state: the named tests must fail. Classify each failure as a compile error, a `NotImplementedError` (missing logic behind `TODO()`) or an assertion failure, and give the counts of red and green tests.
 - Trim long output (`tail`, `grep`) down to the errors.
 - Do not run commands that publish anything or modify anything outside the working tree.
 - You do not fix anything.

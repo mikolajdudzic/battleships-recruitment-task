@@ -29,6 +29,7 @@ You review as if the branch merges into `main` today.
 - The bot never throws and always returns a position from `availablePositions`.
 - Log lines match the sample format exactly.
 - No hidden randomness or wall clock in the rules core (injected `Random` / `Clock`).
+- TDD: tests were committed before the logic (check the order in `git log main...HEAD`), and the tests follow from `docs/specs/game-rules.md`, not from the implementation.
 
 ## Performance and best practices
 
