@@ -13,16 +13,22 @@ Agents implement, test and review against this file.
 Everything marked **[Interpretation]** is our reading of a point the sources leave open.
 It is binding for this repository until changed here. Do not silently decide such a point
 in code: change this file in a separate PR (and write an ADR if the decision is
-architectural).
+architectural). Statements not marked are taken from the sources.
 
-## 1. Board
+## 1. Board and rules configuration
 
 - Square board, 10 × 10 cells. Each player has one board; a player shoots at the
   opponent's board.
 - `Position(x, y)`: `x` is the column, `y` is the row. `(0,0)` is the top-left cell,
   `(9,9)` the bottom-right one. Valid coordinates are `0..9`.
-- Board size and fleet live in **one rules configuration object**. No magic numbers
-  elsewhere: the technical interview includes a live change of the rules.
+- All rule parameters live in **one rules configuration object**: board size, fleet, the
+  per-move time limit (500 ms) and the number of consecutive invalid moves that loses (3).
+  No magic numbers elsewhere. The configuration validates itself: non-empty fleet, every
+  size at least 1 and at most the board dimension.
+- TASK.md says the technical interview includes a live change in the code.
+  **[Interpretation]** It may well be a change of a rule (board size, fleet, a limit), so
+  each rule, such as "corner touch is allowed" or "the turn passes after every valid shot",
+  lives in exactly one function.
 
 ## 2. Fleet
 
@@ -79,19 +85,26 @@ off the board.
 
 ### 3.3 Placement protocol
 
-- Both fleets are placed completely **before the first shot**.
+- Both fleets are placed completely **before the first shot**. **[Interpretation]** Player 1
+  places its whole fleet, then player 2; the first shooter is drawn after both fleets are
+  complete. The order between players does not matter to a bot (no information flows
+  between them); it only has to be fixed in our engine.
 - `placeShip(ownFleet, remainingShipSizes)` is called **once per ship**, so ten times per game
   when every answer is valid. It returns **one** next ship.
-- `ownFleet` – ships of this bot accepted so far, in acceptance order. `remainingShipSizes` –
-  sizes still to be placed, with duplicates (e.g. `[5,4,4,3,3,3,2,2,2,2]` at the start).
-- The bot chooses which of the remaining sizes to place next. **[Interpretation]** The order
-  of `remainingShipSizes` is not specified; the bot must not rely on it.
+- `ownFleet` – ships of this bot accepted so far. `remainingShipSizes` – sizes still to be
+  placed, with duplicates (e.g. `[5,4,4,3,3,3,2,2,2,2]` at the start). **[Interpretation]**
+  The order of both lists is not specified. A bot treats `ownFleet` as a set and does not
+  rely on the order of `remainingShipSizes`; our engine passes both in a fixed order
+  (acceptance order, resp. descending size).
+- The bot chooses which of the remaining sizes to place next.
 - A valid answer is added to `ownFleet` and one occurrence of its size is removed from
   `remainingShipSizes`. An invalid answer changes nothing and the same player is asked again
-  (see 6).
-- Because the board is dense and early ships constrain later ones, a bot that places greedily
-  can dead-end: no valid placement is left for a remaining size. The bot must plan the whole
-  fleet (randomized with backtracking) rather than place greedily.
+  (see section 6).
+- **Invariant for the bot:** because the board is dense, a bot that places greedily can
+  dead-end (no valid placement is left for a remaining size). Before returning a ship, the
+  bot must hold a complete valid fleet that contains every ship accepted so far. It gets
+  there by a bounded search with a deterministic fallback layout. The method (randomised
+  backtracking, retry of the whole fleet) is a design decision.
 
 ## 4. Game flow
 
@@ -101,13 +114,15 @@ off the board.
 4. **After every valid shot – miss, hit or sunk – the turn passes to the other player.**
    There is no extra shot after a hit or a sink.
 5. The game ends **immediately** when a player sinks the opponent's last ship; that player
-   wins. **[Interpretation]** There is no compensating shot for the other player. The sample
-   log agrees: player 1 shot first, both have 48 shots, player 2 shot last and won.
-6. A game can also end by a forfeit (see 6).
+   wins. TASK.md says the game ends when the last enemy ship is sunk. **[Interpretation]**
+   There is no compensating shot for the other player. The sample log is consistent with
+   this but cannot tell the two readings apart: the second shooter won it, and only a first
+   shooter's win could have triggered a compensating shot.
+6. A game can also end by a forfeit (see section 6).
 
-In the local game **player 1 is our bot** and **player 2 is the baseline opponent**. Who shoots
-first is independent of the numbering: when player 2 shoots first, the log starts with an
-`enemy-shot` line.
+**[Interpretation]** In the local game **player 1 is our bot** and **player 2 is the baseline
+opponent**. Who shoots first is independent of the numbering: when player 2 shoots first,
+the first shot line in the log is an `enemy-shot`.
 
 ### 4.1 Shots
 
@@ -124,26 +139,34 @@ first is independent of the numbering: when player 2 shoots first, the log start
 
 ### 4.2 What each side learns
 
-- The shooter learns the result of its own shot. Only on `SUNK` does it learn the **exact
-  placement** (size, first cell, direction) of the ship: `Shot.sunkShip` is non-null if and
-  only if `result == SUNK`, and it contains the shot position.
+- The shooter learns the result of its own shot. On `SUNK` it learns the **exact placement**
+  (size, first cell, direction) of the ship: `Shot.sunkShip` is set and contains the shot
+  position. **[Interpretation]** Our engine passes `sunkShip = null` for `MISS` and `HIT`;
+  a bot must not rely on anything beyond that.
 - A `HIT` does not say which ship was hit or how long it is.
 - **The bot never sees the opponent's shots.** `onShotResult` reports only the bot's own valid
   shots. There is no callback for the opponent's move or for the end of the game.
-- A new bot instance is created **for every game**. No learning between games, no static
-  mutable state in the bot.
+  **[Interpretation]** Our engine calls `onShotResult` for every valid shot of the bot,
+  including the winning one, and calls no bot method after the game has ended.
+- A new bot instance is created **for every game**. No learning between games.
+  **[Interpretation]** The bot also keeps no static mutable state, so several games may
+  share one JVM.
 
 ## 5. Valid and invalid deductions
 
-Because ships never share an edge, the following hold. Strategy code may rely on exactly
-these, no more.
+Anything that follows from section 3.2 (straight ships, no shared edge, the same fleet for
+both players) is a sound deduction. Any other deduction needs a justification from 3.2 and a
+test. The table lists the ones that matter.
 
 | Fact | Valid? |
 |---|---|
 | The **edge-adjacent** cells of a sunk ship contain no ship. | ✅ |
-| The **diagonal** cells of a sunk ship may well contain a ship. | ⚠️ not known empty |
 | Two orthogonally adjacent hit cells belong to the **same** ship. | ✅ |
-| Cells covered by a sunk ship's placement are accounted for; remaining unsunk hits belong to unsunk ships. | ✅ |
+| Each orthogonal neighbour of a hit cell is either part of the same ship or empty. So once two adjacent hits fix the ship's axis, the cells beside the ship across that axis are empty (hits `(6,5)`, `(7,5)` ⇒ `(6,4)`, `(7,4)`, `(6,6)`, `(7,6)` are empty). | ✅ |
+| A diagonal neighbour of a hit cell is never part of the same ship (it may be another ship). | ✅ |
+| Cells covered by a sunk ship's placement are accounted for; the remaining unsunk hits belong to unsunk ships. | ✅ |
+| The enemy fleet is the same as ours, so its remaining sizes are the fleet minus the sizes of sunk ships. | ✅ |
+| The **diagonal** cells of a sunk ship contain no ship. | ❌ not known |
 | After a sink, "all neighbours including diagonals are empty" (classic rules). | ❌ wrong here |
 
 Example: a sunk size 2 ship at `(3,3)` H (cells `(3,3),(4,3)`) makes `(2,3)`, `(5,3)`, `(3,2)`,
@@ -157,37 +180,55 @@ The bot may avoid shooting known-empty cells, but the engine accepts such shots.
 A *move* is one answer to `placeShip` or `chooseShot`.
 
 - **Invalid move:** a placement that violates 3.2, a position outside `availablePositions`,
-  or a call that throws. **[Interpretation]** An exception counts as an invalid move.
-  The same player is asked again, with the same arguments.
-- **Three consecutive invalid moves = loss.** **[Interpretation]** The counter is per player,
-  spans placement and shooting, and is reset by any valid move.
-- **More than 500 ms for one move = loss** immediately, with no retry. The limit is on
-  wall-clock time of a single `placeShip` or `chooseShot` call. **[Interpretation]** A call
-  that never returns also counts: the engine must not hang.
-- `onShotResult` is not a move. **[Interpretation]** It has no time limit of its own, but an
-  exception from it must not crash the game: the engine catches it and goes on.
-- The engine never trusts the bot: every move is validated, every exception caught.
+  or a call that throws. **[Interpretation]** An exception (any `Throwable`) and a `null`
+  returned to the engine count as an invalid move. The same player is asked again with the
+  same arguments.
+- **Three consecutive invalid moves = loss.** **[Interpretation]** The count is per player;
+  the third invalid answer in a row loses; any valid move resets it.
+- **More than 500 ms for one move = loss** immediately, with no retry. The limit is on the
+  elapsed real time of a single `placeShip` or `chooseShot` call. **[Interpretation]**
+  An answer that arrives after the limit is a timeout whatever it contains, and a call that
+  never returns counts as a timeout. The engine measures the real elapsed time, never the
+  injected log `Clock`.
+- `onShotResult` is not a move. **[Interpretation]** The engine still runs it under the same
+  500 ms limit, so that it cannot hang the engine: overrunning is a timeout loss, an
+  exception is caught and ignored and the game goes on. A bot keeps `onShotResult` to cheap
+  bookkeeping.
+- The engine never trusts the bot: every move is validated, every exception caught, every
+  call guarded. The program finishes and exits after writing the log, even if an abandoned
+  bot call is still running.
+- The engine passes the bot fresh read-only copies of its lists, in a deterministic order
+  (sizes as in the configuration, positions row by row).
 - A forfeit ends the game at once; the forfeiting player loses. Only valid shots count in
   `total-shots` / `enemy-total-shots`.
 
 ## 7. Bot constraints derived from the contract
 
 - `Bot.kt` is frozen: package `jd.mg.ships.tournament.api`, all names and signatures.
-- The bot class has a public no-argument constructor.
+- The bot class has a public no-argument constructor. To inject `Random` in tests, give the
+  primary constructor only parameters with defaults (e.g. `random: Random = Random.Default`);
+  Kotlin then also generates the no-argument JVM constructor.
 - The bot depends only on `jd.mg.ships.tournament.api` and the Kotlin stdlib, so its source
-  files can be copied into the organiser's engine.
-- It receives neither the board size nor the fleet. It derives them (fleet from
-  `remainingShipSizes` at the first `placeShip`, board from the bounds of `availablePositions`
-  at the first `chooseShot`) or takes them from a constant inside the bot package. Either way,
-  one place only.
-- It must never throw and must always return a position from `availablePositions`; if its
-  logic fails, it falls back to any available position.
-- It does no I/O and starts no threads. Each move stays well below 500 ms.
+  files can be copied into the organiser's engine. It must not import the engine.
+- It learns the fleet from `remainingShipSizes` at its first `placeShip`. It is **not**
+  given the board size before it has to place ships, so the board size is a constant inside
+  the bot package (the engine has its own configuration). A test asserts that the two agree
+  for the default rules.
+- `ownFleet` and `availablePositions` override whatever the bot remembers. A **retry** is
+  detectable: `placeShip` is called with the same `ownFleet` as the last time, or
+  `chooseShot` is called again with no `onShotResult` in between. On a retry the bot must
+  not repeat its previous answer; it re-plans.
+- It never throws. Both methods have a fallback: `chooseShot` returns any available
+  position, `placeShip` returns any valid placement of any remaining size.
+- It does no I/O and starts no threads. **[Interpretation]** Our target is at most 50 ms
+  per call, including the first call on a cold JVM. Tests check the maximum over many seeds.
 
 ## 8. Log format
 
 One run plays **one game** and writes `ships-game-yyyyMMdd-HHmmss.log` from **player 1's
-perspective**. In the sample, the file-name timestamp equals the time of the first line.
+perspective**. **[Interpretation]** The file goes to the working directory (the repository
+root under `./gradlew run`). The file-name timestamp is the instant of the first log line
+(the sample does the same), taken from the same `Clock`.
 
 ```text
 19:59:48.680 place-ship: size=5 pos=(9,3) dir=vertical
@@ -208,7 +249,8 @@ event      = "place-ship: size=" n " pos=" pos " dir=" dir
            | "enemy-shot: pos=" pos " result=" res
            | "game-over: result=" ("win" | "loss") " total-shots=" n " enemy-total-shots=" n
            | "enemy-ship: size=" n " pos=" pos " dir=" dir
-pos        = "(" x "," y ")"                              (no spaces)
+pos        = "(" n "," n ")"                              (no spaces)
+n          = 1*DIGIT
 dir        = "horizontal" | "vertical"
 res        = "miss" | "hit" | "sunk ship-size=" n
 ```
@@ -223,17 +265,36 @@ res        = "miss" | "hit" | "sunk ship-size=" n
 - `game-over` – result and shot counts from player 1's perspective. `total-shots` counts
   player 1's shots, `enemy-total-shots` player 2's.
 - `enemy-ship` – player 2's whole fleet after `game-over`. **[Interpretation]** In player 2's
-  placement order (the sample lists them in descending size).
+  placement order (the sample lists them in descending size). A validator compares fleets as
+  multisets, in any order.
 - Only valid actions are logged. **[Interpretation]** Invalid moves and forfeit reasons have
   no line type in the sample, so none is invented. Diagnostics go to stdout/stderr. A new
   line type needs a change of this file first.
+- **[Interpretation]** After a forfeit during placement, `place-ship` and `enemy-ship` list
+  only the ships accepted so far (`enemy-ship` may be empty) and there are no shot lines.
 - Time stamps come from the injected `Clock`. They must not decrease. Nothing else is
   required of them.
 
+### 8.1 What a log validator checks
+
+1. Line order: `place-ship` lines, then `shot` / `enemy-shot` lines, then exactly one
+   `game-over`, then `enemy-ship` lines. Time stamps do not decrease.
+2. Each fleet is valid by 3.2, ship by ship. Unless the game was forfeited during
+   placement, each fleet equals the configured fleet as a multiset.
+3. Shots alternate strictly. Each player's positions are on the board and unique. Replaying
+   every shot against the other player's fleet reproduces its `miss` / `hit` /
+   `sunk ship-size=n`. No shot follows the final sink.
+4. `total-shots` is the number of `shot` lines, `enemy-total-shots` the number of
+   `enemy-shot` lines.
+5. If the replay sinks a whole fleet, the result agrees with it (player 1's fleet sunk:
+   `loss`; player 2's: `win`). Otherwise the game ended by a forfeit and either result is
+   accepted.
+
 ## 9. Checklist of mistakes agents tend to make
 
-1. **Corner touch is legal.** Only a shared edge or an overlap is rejected. After a sink only
-   edge-adjacent cells are empty, not diagonal ones.
+1. **Corner touch is legal.** Between ships only a shared edge or an overlap is rejected
+   (a ship must still fit on the board and have a size still to be placed). After a sink only
+   edge-adjacent cells are known empty, not diagonal ones.
 2. **No extra shot after a hit.** The turn always passes after a valid shot.
 3. **A dense board:** random placement needs retries or backtracking, and a greedy fleet can
    dead-end.
@@ -242,8 +303,12 @@ res        = "miss" | "hit" | "sunk ship-size=" n
 6. A new bot instance per game; no state shared between games.
 7. The returned shot must come from `availablePositions`. A known-empty cell is still legal.
 8. The game ends at the last sink, with no compensating shot for the other player.
-9. `Shot.sunkShip` is set only on `SUNK`; `ship-size` appears in the log only for `sunk`.
-10. `(x, y)` is column, row. Do not swap them in indexing (`grid[y][x]`).
+9. `Shot.sunkShip` is set on `SUNK`; `ship-size` appears in the log only for `sunk`.
+10. `(x, y)` is column, row. Row-major indexing is `grid[y][x]`; `grid[x][y]` is the classic
+    bug.
+11. The bot has no board size before its first `chooseShot`; a placement is checked against
+    its own constant.
+12. A retried move must differ from the invalid one the bot just gave.
 
 ## 10. Sample log facts (verified by replaying it)
 
@@ -255,4 +320,16 @@ Use these as test vectors. The sample will be copied to `src/test/resources/`.
 - Player 1 shot first. Shots strictly alternate: 48 and 48.
 - Replaying every shot against the revealed fleets reproduces every `miss` / `hit` /
   `sunk ship-size=n`.
-- The last event is player 2's `sunk`, followed by `game-over: result=loss`.
+- The last shot line is player 2's `sunk`, followed by `game-over: result=loss`.
+- No shot in the sample is aimed at a cell next to an already sunk ship, so the legality of
+  such shots rests on TASK.md alone.
+
+## 11. Further test vectors the spec requires
+
+- Invalid-move sequences: invalid, invalid, valid continues the game; three invalid in a row
+  loses on the third; invalid, valid, invalid, invalid, valid continues.
+- A timeout in each of `placeShip`, `chooseShot` and `onShotResult`; an exception in
+  `onShotResult` lets the game go on.
+- One expected log for a forfeit during placement and one for a forfeit during shooting.
+- One complete game on a tiny configuration (for example a 4 × 4 board with fleet `[2]`) with
+  its expected log. It also proves that the rules are parametrised.
