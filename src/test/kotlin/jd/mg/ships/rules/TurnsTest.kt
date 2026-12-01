@@ -1,39 +1,22 @@
 package jd.mg.ships.rules
 
-import jd.mg.ships.tournament.api.ShotResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 
 class TurnsTest {
     private val turns = Turns()
 
     @Test
-    fun `a miss does not grant an extra shot`() {
-        assertFalse(turns.grantsExtraShot(ShotResult.MISS))
-    }
-
-    @Test
-    fun `a hit does not grant an extra shot`() {
-        assertFalse(turns.grantsExtraShot(ShotResult.HIT))
-    }
-
-    @Test
-    fun `a sunk ship does not grant an extra shot`() {
-        assertFalse(turns.grantsExtraShot(ShotResult.SUNK))
-    }
-
-    @Test
-    fun `the next shooter is the opponent for every shooter and every result`() {
+    fun `the next shooter is the opponent for every shooter`() {
         for (shooter in PlayerId.entries) {
-            for (result in ShotResult.entries) {
-                assertEquals(
-                    shooter.opponent,
-                    turns.nextShooter(shooter, result),
-                    "shooter $shooter, result $result",
-                )
-            }
+            assertEquals(shooter.opponent, turns.nextShooter(shooter), "shooter $shooter")
         }
+    }
+
+    @Test
+    fun `player 1 is followed by player 2 and the other way round`() {
+        assertEquals(PlayerId.PLAYER_2, turns.nextShooter(PlayerId.PLAYER_1))
+        assertEquals(PlayerId.PLAYER_1, turns.nextShooter(PlayerId.PLAYER_2))
     }
 
     @Test
