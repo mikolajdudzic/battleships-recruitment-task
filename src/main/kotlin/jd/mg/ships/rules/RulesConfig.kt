@@ -25,10 +25,10 @@ data class RulesConfig(
         require(boardWidth >= 1) { "boardWidth must be at least 1, was $boardWidth" }
         require(boardHeight >= 1) { "boardHeight must be at least 1, was $boardHeight" }
         require(fleet.isNotEmpty()) { "fleet must not be empty" }
-
         require(fleet.all { it >= 1 }) { "every ship size must be at least 1, was $fleet" }
 
         val longestSide = maxOf(boardWidth, boardHeight)
+
         require(maxShipSize <= longestSide) {
             "the longest ship ($maxShipSize) must fit on a ${boardWidth}x$boardHeight board"
         }

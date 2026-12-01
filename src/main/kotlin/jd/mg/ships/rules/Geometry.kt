@@ -27,6 +27,7 @@ internal class Geometry(private val config: RulesConfig) {
         position.x in 0 until config.boardWidth && position.y in 0 until config.boardHeight
 
     /** Every cell of the board, row by row: `y` in the outer loop, `x` in the inner one. */
-    fun allPositionList(): List<Position> =
-        (0 until config.boardHeight).flatMap { y -> (0 until config.boardWidth).map { x -> Position(x, y) } }
+    fun allPositionList(): List<Position> = (0 until config.boardHeight).flatMap(::rowPositionList)
+
+    private fun rowPositionList(y: Int): List<Position> = (0 until config.boardWidth).map { x -> Position(x, y) }
 }

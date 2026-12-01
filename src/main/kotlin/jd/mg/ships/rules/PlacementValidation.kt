@@ -10,11 +10,8 @@ internal class PlacementValidation(private val config: RulesConfig) {
      * Sizes still to be placed: the fleet from the config minus one occurrence per accepted ship,
      * in the order of the configuration (spec 3.3).
      */
-    fun remainingShipSizeList(accepted: List<ShipPlacement>): List<Int> {
-        val remaining = config.fleet.toMutableList()
-        accepted.forEach { remaining.remove(it.size) }
-        return remaining
-    }
+    fun remainingShipSizeList(accepted: List<ShipPlacement>): List<Int> =
+        accepted.fold(config.fleet) { remaining, ship -> remaining - ship.size }
 
     /** A placement is valid if and only if all four rules of spec 3.2 hold. */
     fun validatePlacement(accepted: List<ShipPlacement>, placement: ShipPlacement): Boolean =
@@ -39,8 +36,8 @@ internal class PlacementValidation(private val config: RulesConfig) {
     /** Rule 4: some cell is edge-adjacent to a cell of an accepted ship. Corner touch does not count. */
     fun sharesEdgeWithAny(accepted: List<ShipPlacement>, placement: ShipPlacement): Boolean {
         val occupied = accepted.flatMap(geometry::shipCellList).toSet()
-        return geometry.shipCellList(placement).any { cell ->
-            geometry.edgeNeighbourList(cell).any { it in occupied }
-        }
+        val neighbourList = geometry.shipCellList(placement).flatMap(geometry::edgeNeighbourList)
+
+        return neighbourList.any { it in occupied }
     }
 }
