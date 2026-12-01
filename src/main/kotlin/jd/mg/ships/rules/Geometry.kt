@@ -1,16 +1,29 @@
 package jd.mg.ships.rules
 
+import jd.mg.ships.tournament.api.Direction
 import jd.mg.ships.tournament.api.Position
 import jd.mg.ships.tournament.api.ShipPlacement
 
 /** Cells covered by [ship]: `HORIZONTAL` extends to the right, `VERTICAL` downwards (spec 3.1). */
-internal fun cells(ship: ShipPlacement): List<Position> = TODO()
+internal fun cells(ship: ShipPlacement): List<Position> = List(ship.size) { i ->
+    when (ship.direction) {
+        Direction.HORIZONTAL -> Position(ship.position.x + i, ship.position.y)
+        Direction.VERTICAL -> Position(ship.position.x, ship.position.y + i)
+    }
+}
 
 /** The orthogonal neighbours of [position] (Manhattan distance 1), including off-board ones. */
-internal fun edgeNeighbours(position: Position): List<Position> = TODO()
+internal fun edgeNeighbours(position: Position): List<Position> = listOf(
+    Position(position.x - 1, position.y),
+    Position(position.x + 1, position.y),
+    Position(position.x, position.y - 1),
+    Position(position.x, position.y + 1),
+)
 
 /** `x in 0 until boardWidth` and `y in 0 until boardHeight`. */
-internal fun isOnBoard(config: RulesConfig, position: Position): Boolean = TODO()
+internal fun isOnBoard(config: RulesConfig, position: Position): Boolean =
+    position.x in 0 until config.boardWidth && position.y in 0 until config.boardHeight
 
 /** Every cell of the board, row by row: `y` in the outer loop, `x` in the inner one. */
-internal fun allPositions(config: RulesConfig): List<Position> = TODO()
+internal fun allPositions(config: RulesConfig): List<Position> =
+    (0 until config.boardHeight).flatMap { y -> (0 until config.boardWidth).map { x -> Position(x, y) } }
