@@ -33,6 +33,10 @@ data class RulesConfig(
         }
     }
 
+    /** Size of the longest ship in [fleet]. */
+    val maxShipSize: Int
+        get() = TODO()
+
     companion object {
         const val DEFAULT_BOARD_WIDTH = 10
         const val DEFAULT_BOARD_HEIGHT = 10

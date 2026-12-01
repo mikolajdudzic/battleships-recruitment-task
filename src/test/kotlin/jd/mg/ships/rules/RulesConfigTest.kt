@@ -91,4 +91,11 @@ class RulesConfigTest {
         assertFailsWith<IllegalArgumentException> { RulesConfig(maxConsecutiveInvalidMoves = 0) }
         assertFailsWith<IllegalArgumentException> { RulesConfig(maxConsecutiveInvalidMoves = -1) }
     }
+
+    @Test
+    fun `maxShipSize is the longest ship of the configured fleet`() {
+        assertEquals(5, RulesConfig.DEFAULT.maxShipSize)
+        assertEquals(6, RulesConfig(fleet = listOf(2, 6, 3)).maxShipSize)
+        assertEquals(1, RulesConfig(boardWidth = 1, boardHeight = 1, fleet = listOf(1)).maxShipSize)
+    }
 }
