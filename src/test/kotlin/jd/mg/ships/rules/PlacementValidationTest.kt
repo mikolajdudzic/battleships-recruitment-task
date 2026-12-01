@@ -25,14 +25,14 @@ class PlacementValidationTest {
     fun `remaining sizes of an empty fleet are the whole configured fleet`() {
         assertEquals(
             listOf(5, 4, 4, 3, 3, 3, 2, 2, 2, 2),
-            PlacementValidation(default).remainingShipSizeList(emptyList()),
+            validation.remainingShipSizeList(emptyList()),
         )
     }
 
     @Test
     fun `remaining sizes drop one occurrence per accepted ship and keep configuration order`() {
         val accepted = listOf(ship(4, 0, 0), ship(2, 0, 2))
-        assertEquals(listOf(5, 4, 3, 3, 3, 2, 2, 2), PlacementValidation(default).remainingShipSizeList(accepted))
+        assertEquals(listOf(5, 4, 3, 3, 3, 2, 2, 2), validation.remainingShipSizeList(accepted))
     }
 
     @Test
@@ -54,61 +54,61 @@ class PlacementValidationTest {
 
     @Test
     fun `size in the remaining fleet is accepted by rule 1`() {
-        assertTrue(PlacementValidation(default).isSizeRemaining(emptyList(), ship(5, 0, 0)))
-        assertTrue(PlacementValidation(default).isSizeRemaining(emptyList(), ship(2, 0, 0)))
+        assertTrue(validation.isSizeRemaining(emptyList(), ship(5, 0, 0)))
+        assertTrue(validation.isSizeRemaining(emptyList(), ship(2, 0, 0)))
     }
 
     @Test
     fun `size with a copy still remaining is accepted after placing one copy`() {
-        assertTrue(PlacementValidation(default).isSizeRemaining(listOf(ship(4, 0, 0)), ship(4, 0, 2)))
+        assertTrue(validation.isSizeRemaining(listOf(ship(4, 0, 0)), ship(4, 0, 2)))
     }
 
     @Test
     fun `exhausted size is rejected by rule 1`() {
-        assertFalse(PlacementValidation(default).isSizeRemaining(listOf(ship(5, 0, 0)), ship(5, 0, 2)))
+        assertFalse(validation.isSizeRemaining(listOf(ship(5, 0, 0)), ship(5, 0, 2)))
         val twoFours = listOf(ship(4, 0, 0), ship(4, 0, 2))
-        assertFalse(PlacementValidation(default).isSizeRemaining(twoFours, ship(4, 0, 4)))
+        assertFalse(validation.isSizeRemaining(twoFours, ship(4, 0, 4)))
     }
 
     @Test
     fun `size not in the fleet is rejected by rule 1`() {
-        assertFalse(PlacementValidation(default).isSizeRemaining(emptyList(), ship(1, 0, 0)))
-        assertFalse(PlacementValidation(default).isSizeRemaining(emptyList(), ship(6, 0, 0)))
-        assertFalse(PlacementValidation(default).isSizeRemaining(emptyList(), ship(0, 0, 0)))
+        assertFalse(validation.isSizeRemaining(emptyList(), ship(1, 0, 0)))
+        assertFalse(validation.isSizeRemaining(emptyList(), ship(6, 0, 0)))
+        assertFalse(validation.isSizeRemaining(emptyList(), ship(0, 0, 0)))
     }
 
     // --- rule 2: fitsOnBoard (10x10) ---
 
     @Test
     fun `size 5 horizontal at 5,0 fits and at 6,0 does not on 10x10`() {
-        assertTrue(PlacementValidation(default).fitsOnBoard(ship(5, 5, 0, HORIZONTAL)))
-        assertFalse(PlacementValidation(default).fitsOnBoard(ship(5, 6, 0, HORIZONTAL)))
+        assertTrue(validation.fitsOnBoard(ship(5, 5, 0, HORIZONTAL)))
+        assertFalse(validation.fitsOnBoard(ship(5, 6, 0, HORIZONTAL)))
     }
 
     @Test
     fun `size 4 vertical at 0,6 fits and at 0,7 does not on 10x10`() {
-        assertTrue(PlacementValidation(default).fitsOnBoard(ship(4, 0, 6, VERTICAL)))
-        assertFalse(PlacementValidation(default).fitsOnBoard(ship(4, 0, 7, VERTICAL)))
+        assertTrue(validation.fitsOnBoard(ship(4, 0, 6, VERTICAL)))
+        assertFalse(validation.fitsOnBoard(ship(4, 0, 7, VERTICAL)))
     }
 
     @Test
     fun `negative coordinates do not fit`() {
-        assertFalse(PlacementValidation(default).fitsOnBoard(ship(2, -1, 0, HORIZONTAL)))
-        assertFalse(PlacementValidation(default).fitsOnBoard(ship(2, 0, -1, HORIZONTAL)))
-        assertFalse(PlacementValidation(default).fitsOnBoard(ship(2, -1, 0, VERTICAL)))
-        assertFalse(PlacementValidation(default).fitsOnBoard(ship(2, 0, -1, VERTICAL)))
+        assertFalse(validation.fitsOnBoard(ship(2, -1, 0, HORIZONTAL)))
+        assertFalse(validation.fitsOnBoard(ship(2, 0, -1, HORIZONTAL)))
+        assertFalse(validation.fitsOnBoard(ship(2, -1, 0, VERTICAL)))
+        assertFalse(validation.fitsOnBoard(ship(2, 0, -1, VERTICAL)))
     }
 
     @Test
     fun `start cell off the board in the other axis does not fit`() {
-        assertFalse(PlacementValidation(default).fitsOnBoard(ship(2, 0, 10, HORIZONTAL)))
-        assertFalse(PlacementValidation(default).fitsOnBoard(ship(2, 10, 0, VERTICAL)))
+        assertFalse(validation.fitsOnBoard(ship(2, 0, 10, HORIZONTAL)))
+        assertFalse(validation.fitsOnBoard(ship(2, 10, 0, VERTICAL)))
     }
 
     @Test
     fun `ships ending exactly on the last row or column fit`() {
-        assertTrue(PlacementValidation(default).fitsOnBoard(ship(2, 8, 9, HORIZONTAL)))
-        assertTrue(PlacementValidation(default).fitsOnBoard(ship(2, 9, 8, VERTICAL)))
+        assertTrue(validation.fitsOnBoard(ship(2, 8, 9, HORIZONTAL)))
+        assertTrue(validation.fitsOnBoard(ship(2, 9, 8, VERTICAL)))
     }
 
     // --- rule 2: fitsOnBoard (6x4) ---
@@ -231,14 +231,14 @@ class PlacementValidationTest {
 
     @Test
     fun `first ship of a valid size on the board is valid`() {
-        assertTrue(PlacementValidation(default).validatePlacement(emptyList(), ship(5, 5, 0)))
-        assertTrue(PlacementValidation(default).validatePlacement(emptyList(), ship(4, 0, 6, VERTICAL)))
+        assertTrue(validation.validatePlacement(emptyList(), ship(5, 5, 0)))
+        assertTrue(validation.validatePlacement(emptyList(), ship(4, 0, 6, VERTICAL)))
     }
 
     @Test
     fun `validatePlacement rejects a ship off the board`() {
-        assertFalse(PlacementValidation(default).validatePlacement(emptyList(), ship(5, 6, 0)))
-        assertFalse(PlacementValidation(default).validatePlacement(emptyList(), ship(4, 0, 7, VERTICAL)))
+        assertFalse(validation.validatePlacement(emptyList(), ship(5, 6, 0)))
+        assertFalse(validation.validatePlacement(emptyList(), ship(4, 0, 7, VERTICAL)))
         assertFalse(PlacementValidation(small).validatePlacement(emptyList(), ship(5, 0, 0, VERTICAL)))
     }
 
@@ -251,22 +251,22 @@ class PlacementValidationTest {
     @Test
     fun `validatePlacement rejects a size that is not remaining`() {
         val accepted = listOf(ship(5, 0, 0))
-        assertFalse(PlacementValidation(default).validatePlacement(accepted, ship(5, 0, 2)))
-        assertFalse(PlacementValidation(default).validatePlacement(emptyList(), ship(1, 0, 0)))
-        assertFalse(PlacementValidation(default).validatePlacement(emptyList(), ship(6, 0, 0)))
+        assertFalse(validation.validatePlacement(accepted, ship(5, 0, 2)))
+        assertFalse(validation.validatePlacement(emptyList(), ship(1, 0, 0)))
+        assertFalse(validation.validatePlacement(emptyList(), ship(6, 0, 0)))
     }
 
     @Test
     fun `validatePlacement rejects an exhausted size even when geometry is fine`() {
         val accepted = listOf(ship(4, 0, 0), ship(4, 0, 2))
-        assertFalse(PlacementValidation(default).validatePlacement(accepted, ship(4, 0, 4)))
-        assertTrue(PlacementValidation(default).validatePlacement(accepted, ship(3, 0, 4)))
+        assertFalse(validation.validatePlacement(accepted, ship(4, 0, 4)))
+        assertTrue(validation.validatePlacement(accepted, ship(3, 0, 4)))
     }
 
     @Test
     fun `validatePlacement rejects a non-positive size without throwing`() {
-        assertFalse(PlacementValidation(default).validatePlacement(emptyList(), ship(0, 0, 0)))
-        assertFalse(PlacementValidation(default).validatePlacement(emptyList(), ship(-1, 0, 0)))
+        assertFalse(validation.validatePlacement(emptyList(), ship(0, 0, 0)))
+        assertFalse(validation.validatePlacement(emptyList(), ship(-1, 0, 0)))
     }
 
     @Test

@@ -41,11 +41,11 @@ class GeometryTest {
     fun `cells near the right and bottom edge of a 6x4 board keep x and y apart`() {
         assertEquals(
             listOf(Position(1, 0), Position(2, 0), Position(3, 0), Position(4, 0), Position(5, 0)),
-            geometry.shipCellList(ShipPlacement(5, Position(1, 0), HORIZONTAL)),
+            smallGeometry.shipCellList(ShipPlacement(5, Position(1, 0), HORIZONTAL)),
         )
         assertEquals(
             listOf(Position(5, 0), Position(5, 1), Position(5, 2), Position(5, 3)),
-            geometry.shipCellList(ShipPlacement(4, Position(5, 0), VERTICAL)),
+            smallGeometry.shipCellList(ShipPlacement(4, Position(5, 0), VERTICAL)),
         )
     }
 
