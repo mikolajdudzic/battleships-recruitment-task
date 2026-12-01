@@ -1,6 +1,6 @@
 # ADR 0001: Technology stack
 
-- **Status:** Accepted
+- **Status:** Accepted (section on the bot source set amended by ADR 0003)
 - **Date:** 2026-12-01
 
 ## Context
@@ -50,4 +50,5 @@ The project has no HTTP, no database, no runtime configuration and no long-runni
 - `./gradlew check` runs the tests, ktlint and detekt. The `Bot.kt` contract is excluded
   from both tools.
 - Follow-up: the rule that the bot package depends only on `tournament.api` and the Kotlin
-  stdlib will be enforced by a separate source set. That gets its own ADR.
+  stdlib was to be enforced by a separate source set. [ADR 0003](0003-package-structure.md)
+  replaces that with an import-scanning test.
