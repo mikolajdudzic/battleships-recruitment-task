@@ -23,7 +23,7 @@ You review as if the branch merges into `main` today.
 
 ## Domain checklist
 
-- Rules match `docs/specs/game-rules.md`: corner touch allowed, shared edge rejected, turn passes after every valid shot, only edge-adjacent cells of a sunk ship treated as empty.
+- Rules match `docs/specs/game-rules.md`: corner touch allowed, shared edge rejected, turn passes after every valid shot, diagonal cells of a sunk ship not treated as empty, and every other deduction in the bot justified by section 5 of the spec.
 - `Bot.kt` unchanged; the bot package imports only `jd.mg.ships.tournament.api` and the stdlib.
 - The engine does not trust the bot: validation, exceptions caught, 500 ms limit, 3 invalid moves.
 - The bot never throws and always returns a position from `availablePositions`.
