@@ -11,7 +11,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class GameShootingTest {
-    private fun shotsOf(game: TestGame, player: PlayerId) =
+    private fun shotListOf(game: TestGame, player: PlayerId) =
         game.events.filterIsInstance<GameEvent.ShotFired>().filter { it.shooter == player }.map { it.shot }
 
     private fun assertAvailablePositions(game: TestGame, player: PlayerId, validShots: List<Position>) {
@@ -114,8 +114,8 @@ class GameShootingTest {
             game.play()
 
             val first = game.firstShooter()
-            assertEquals(P1_EXPECTED_SHOTS.take(if (first == PLAYER_1) 5 else 4), shotsOf(game, PLAYER_1))
-            assertEquals(P2_EXPECTED_SHOTS.take(if (first == PLAYER_2) 5 else 4), shotsOf(game, PLAYER_2))
+            assertEquals(P1_EXPECTED_SHOTS.take(if (first == PLAYER_1) 5 else 4), shotListOf(game, PLAYER_1))
+            assertEquals(P2_EXPECTED_SHOTS.take(if (first == PLAYER_2) 5 else 4), shotListOf(game, PLAYER_2))
         }
     }
 

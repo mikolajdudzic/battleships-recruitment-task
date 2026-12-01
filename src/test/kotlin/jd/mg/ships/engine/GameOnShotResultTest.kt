@@ -14,10 +14,10 @@ import kotlin.test.assertTrue
 class GameOnShotResultTest {
     private val fine = Answered(Unit)
 
-    private fun reportedTo(game: TestGame, player: PlayerId): List<Shot> =
+    private fun reportedShotList(game: TestGame, player: PlayerId): List<Shot> =
         game.callLog.filterIsInstance<Call.OnShotResult>().filter { it.player == player }.map { it.shot }
 
-    private fun firedBy(game: TestGame, player: PlayerId): List<Shot> =
+    private fun firedShotList(game: TestGame, player: PlayerId): List<Shot> =
         game.events.filterIsInstance<GameEvent.ShotFired>().filter { it.shooter == player }.map { it.shot }
 
     /** Both players get the same results, so it does not matter who shoots first. */
@@ -41,11 +41,11 @@ class GameOnShotResultTest {
             game.play()
 
             val first = game.firstShooter()
-            assertEquals(5, reportedTo(game, first).size)
-            assertEquals(firedBy(game, PLAYER_1), reportedTo(game, PLAYER_1))
-            assertEquals(firedBy(game, PLAYER_2), reportedTo(game, PLAYER_2))
-            assertEquals(P1_EXPECTED_SHOTS.take(firedBy(game, PLAYER_1).size), reportedTo(game, PLAYER_1))
-            assertEquals(P2_EXPECTED_SHOTS.take(firedBy(game, PLAYER_2).size), reportedTo(game, PLAYER_2))
+            assertEquals(5, reportedShotList(game, first).size)
+            assertEquals(firedShotList(game, PLAYER_1), reportedShotList(game, PLAYER_1))
+            assertEquals(firedShotList(game, PLAYER_2), reportedShotList(game, PLAYER_2))
+            assertEquals(P1_EXPECTED_SHOTS.take(firedShotList(game, PLAYER_1).size), reportedShotList(game, PLAYER_1))
+            assertEquals(P2_EXPECTED_SHOTS.take(firedShotList(game, PLAYER_2).size), reportedShotList(game, PLAYER_2))
         }
     }
 
@@ -141,5 +141,24 @@ class GameOnShotResultTest {
         assertEquals(first.opponent, result.winner)
         assertEquals(3, result.shotCountOf(first))
         assertEquals(2, result.shotCountOf(first.opponent))
+    }
+
+    @Test
+    fun `TimedOut from onShotResult of the second shooter on a non-winning shot loses, the first shooter wins`() {
+        for (draw in Draw.entries) {
+            val first = firstShooterOf(draw)
+            val game = secondShooterTestGame(
+                draw,
+                shots = answeredPositionList(winningShotListOf(first.opponent)),
+                results = listOf(TimedOut),
+            )
+
+            val result = game.play()
+
+            assertEquals(first, result.winner)
+            assertEquals(EndReason.TIMEOUT, result.endReason)
+            assertEquals(1, result.shotCountOf(first))
+            assertEquals(1, result.shotCountOf(first.opponent))
+        }
     }
 }

@@ -143,6 +143,36 @@ internal fun p2Script(
     results: List<Answer<Unit>> = emptyList(),
 ) = Script(placements, shots, results)
 
+internal fun winningShotListOf(player: PlayerId): List<Position> =
+    if (player == PLAYER_1) P1_WINNING_SHOTS else P2_WINNING_SHOTS
+
+internal fun scriptOf(
+    player: PlayerId,
+    shots: List<Answer<Position>> = answeredPositionList(winningShotListOf(player)),
+    results: List<Answer<Unit>> = emptyList(),
+) = if (player == PLAYER_1) p1Script(shots = shots, results = results) else p2Script(shots = shots, results = results)
+
+/** The player that shoots first under [draw], read from a complete default game. */
+internal fun firstShooterOf(draw: Draw): PlayerId = TestGame(draw = draw).also { it.play() }.firstShooter()
+
+/**
+ * A game in which only the second shooter misbehaves: the first shooter plays its winning shots, the second
+ * one answers [shots] and [results]. Who shoots first follows from [draw].
+ */
+internal fun secondShooterTestGame(
+    draw: Draw,
+    shots: List<Answer<Position>>,
+    results: List<Answer<Unit>> = emptyList(),
+): TestGame {
+    val first = firstShooterOf(draw)
+    val scripts = mapOf(first to scriptOf(first), first.opponent to scriptOf(first.opponent, shots, results))
+    return TestGame(
+        draw = draw,
+        player1Script = scripts.getValue(PLAYER_1),
+        player2Script = scripts.getValue(PLAYER_2),
+    )
+}
+
 /**
  * A game of two scripted players. By default it is a complete game on [SMALL_CONFIG]: both fleets are
  * placed and the first shooter sinks the opponent's fleet with the fifth shot.
@@ -165,7 +195,7 @@ internal class TestGame(
     /** The player of the first `chooseShot` call. */
     fun firstShooter(): PlayerId = callLog.filterIsInstance<Call.ChooseShot>().first().player
 
-    fun callsOf(player: PlayerId): List<Call> = callLog.filter { callPlayer(it) == player }
+    fun callListOf(player: PlayerId): List<Call> = callLog.filter { callPlayer(it) == player }
 
     private fun record(event: GameEvent) {
         events += event

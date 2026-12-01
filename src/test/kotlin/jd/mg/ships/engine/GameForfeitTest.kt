@@ -98,6 +98,24 @@ class GameForfeitTest {
     }
 
     @Test
+    fun `placement, Failed Failed then valid continues, Failed is not an immediate loss`() {
+        val (game, result) = placementGame(listOf(Failed, Failed) + ownShips)
+
+        assertEquals(EndReason.FLEET_SUNK, result.endReason)
+        assertEquals(FLEET_1, result.player1Fleet)
+        assertEquals(game.firstShooter(), result.winner)
+    }
+
+    @Test
+    fun `placement, Failed Failed Failed loses on the third, after exactly three calls`() {
+        val (game, result) = placementGame(listOf(Failed, Failed, Failed))
+
+        assertEquals(EndReason.INVALID_MOVES, result.endReason)
+        assertEquals(PLAYER_2, result.winner)
+        assertEquals(3, game.callLog.filterIsInstance<Call.PlaceShip>().size)
+    }
+
+    @Test
     fun `placement, TimedOut is an immediate loss without a retry`() {
         val (game, result) = placementGame(listOf(TimedOut))
 
@@ -121,7 +139,7 @@ class GameForfeitTest {
         assertEquals(FLEET_1.take(1), result.player1Fleet)
         assertEquals(emptyList(), result.player2Fleet)
         assertEquals(0 to 0, result.player1ShotCount to result.player2ShotCount)
-        assertEquals(emptyList(), game.callsOf(PLAYER_2))
+        assertEquals(emptyList(), game.callListOf(PLAYER_2))
         assertTrue(game.callLog.none { it is Call.RandomDraw })
         assertTrue(game.events.none { it is GameEvent.ShotFired })
     }
@@ -202,6 +220,62 @@ class GameForfeitTest {
         val (_, result) = shootingForfeitGame(listOf(Failed, badShot, Failed))
 
         assertEquals(EndReason.INVALID_MOVES, result.endReason)
+    }
+
+    @Test
+    fun `shooting, Failed Failed then valid continues, Failed is not an immediate loss`() {
+        val (game, result) = shootingGame(listOf(Failed, Failed))
+
+        assertEquals(EndReason.FLEET_SUNK, result.endReason)
+        assertEquals(game.firstShooter(), result.winner)
+    }
+
+    @Test
+    fun `shooting, Failed Failed Failed loses on the third, after exactly three calls`() {
+        val (game, result) = shootingForfeitGame(listOf(Failed, Failed, Failed))
+
+        assertEquals(EndReason.INVALID_MOVES, result.endReason)
+        assertEquals(game.firstShooter().opponent, result.winner)
+        assertEquals(3, game.callLog.filterIsInstance<Call.ChooseShot>().size)
+    }
+
+    @Test
+    fun `shooting, the second shooter with three invalid answers loses and the first shooter wins`() {
+        for (draw in Draw.entries) {
+            val game = secondShooterTestGame(draw, listOf(badShot, badShot, badShot))
+            val result = game.play()
+
+            val first = game.firstShooter()
+            assertEquals(first, result.winner)
+            assertEquals(EndReason.INVALID_MOVES, result.endReason)
+            assertEquals(1, result.shotCountOf(first))
+            assertEquals(0, result.shotCountOf(first.opponent))
+            assertEquals(3, game.callLog.filterIsInstance<Call.ChooseShot>().count { it.player == first.opponent })
+        }
+    }
+
+    @Test
+    fun `shooting, the second shooter with Failed Failed Failed loses and the first shooter wins`() {
+        for (draw in Draw.entries) {
+            val game = secondShooterTestGame(draw, listOf(Failed, Failed, Failed))
+            val result = game.play()
+
+            assertEquals(game.firstShooter(), result.winner)
+            assertEquals(EndReason.INVALID_MOVES, result.endReason)
+        }
+    }
+
+    @Test
+    fun `shooting, the second shooter with TimedOut in chooseShot loses and the first shooter wins`() {
+        for (draw in Draw.entries) {
+            val game = secondShooterTestGame(draw, listOf(TimedOut))
+            val result = game.play()
+
+            val first = game.firstShooter()
+            assertEquals(first, result.winner)
+            assertEquals(EndReason.TIMEOUT, result.endReason)
+            assertEquals(1, game.callLog.filterIsInstance<Call.ChooseShot>().count { it.player == first.opponent })
+        }
     }
 
     @Test
