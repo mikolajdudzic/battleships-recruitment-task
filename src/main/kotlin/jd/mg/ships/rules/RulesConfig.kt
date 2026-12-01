@@ -7,8 +7,9 @@ import kotlin.time.Duration.Companion.milliseconds
  * All rule parameters in one place (spec section 1).
  *
  * The configuration validates itself: [boardWidth] and [boardHeight] at least 1, non-empty [fleet],
- * every size in `1..max(boardWidth, boardHeight)`, a positive [moveTimeLimit] and a positive
- * [maxConsecutiveInvalidMoves]. A violation throws [IllegalArgumentException].
+ * every size at least 1 and [maxShipSize] (the longest ship) at most `max(boardWidth, boardHeight)`,
+ * a positive [moveTimeLimit] and a positive [maxConsecutiveInvalidMoves].
+ * A violation throws [IllegalArgumentException].
  *
  * [fleet] keeps duplicates, in the order in which sizes are passed to `placeShip`.
  * Validation happens once, in the constructor, so the caller must not mutate the list it passes as [fleet].
@@ -25,8 +26,12 @@ data class RulesConfig(
         require(boardHeight >= 1) { "boardHeight must be at least 1, was $boardHeight" }
         require(fleet.isNotEmpty()) { "fleet must not be empty" }
 
-        val maxShipSize = maxOf(boardWidth, boardHeight)
-        require(fleet.all { it in 1..maxShipSize }) { "every ship size must be in 1..$maxShipSize, was $fleet" }
+        require(fleet.all { it >= 1 }) { "every ship size must be at least 1, was $fleet" }
+
+        val longestSide = maxOf(boardWidth, boardHeight)
+        require(maxShipSize <= longestSide) {
+            "the longest ship ($maxShipSize) must fit on a ${boardWidth}x$boardHeight board"
+        }
         require(moveTimeLimit.isPositive()) { "moveTimeLimit must be positive, was $moveTimeLimit" }
         require(maxConsecutiveInvalidMoves >= 1) {
             "maxConsecutiveInvalidMoves must be at least 1, was $maxConsecutiveInvalidMoves"
@@ -35,7 +40,7 @@ data class RulesConfig(
 
     /** Size of the longest ship in [fleet]. */
     val maxShipSize: Int
-        get() = TODO()
+        get() = fleet.max()
 
     companion object {
         const val DEFAULT_BOARD_WIDTH = 10
