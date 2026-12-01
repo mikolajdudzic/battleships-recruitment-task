@@ -32,6 +32,12 @@ class GeometryTest {
     }
 
     @Test
+    fun `ship of a non-positive size has no cells`() {
+        assertEquals(emptyList(), geometry.shipCellList(ShipPlacement(0, Position(0, 0), HORIZONTAL)))
+        assertEquals(emptyList(), geometry.shipCellList(ShipPlacement(-1, Position(0, 0), VERTICAL)))
+    }
+
+    @Test
     fun `cells near the right and bottom edge of a 6x4 board keep x and y apart`() {
         assertEquals(
             listOf(Position(1, 0), Position(2, 0), Position(3, 0), Position(4, 0), Position(5, 0)),

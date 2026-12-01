@@ -268,4 +268,13 @@ class PlacementValidationTest {
         assertFalse(PlacementValidation(default).validatePlacement(emptyList(), ship(0, 0, 0)))
         assertFalse(PlacementValidation(default).validatePlacement(emptyList(), ship(-1, 0, 0)))
     }
+
+    @Test
+    fun `rule helpers do not throw for a non-positive size`() {
+        val invalid = ship(-1, 0, 0)
+
+        validation.fitsOnBoard(invalid)
+        validation.overlapsAny(listOf(ship(2, 0, 0)), invalid)
+        validation.sharesEdgeWithAny(listOf(ship(2, 0, 0)), invalid)
+    }
 }
