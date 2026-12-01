@@ -109,7 +109,9 @@ does not. `(5,3)` is the bottom-right cell; `(3,5)` is off the board.
   placed, with duplicates (e.g. `[5,4,4,3,3,3,2,2,2,2]` at the start). **[Interpretation]**
   The order of both lists is not specified. A bot treats `ownFleet` as a set and does not
   rely on the order of `remainingShipSizes`; our engine passes both in a fixed order
-  (acceptance order, resp. descending size).
+  (`ownFleet` in acceptance order, `remainingShipSizes` in the order of the fleet in the
+  configuration, which is descending for the default fleet). Placing a ship removes one
+  occurrence of its size and keeps the order of the rest.
 - The bot chooses which of the remaining sizes to place next.
 - A valid answer is added to `ownFleet` and one occurrence of its size is removed from
   `remainingShipSizes`. An invalid answer changes nothing and the same player is asked again
@@ -208,7 +210,9 @@ A *move* is one answer to `placeShip` or `chooseShot`.
 - `onShotResult` is not a move. **[Interpretation]** The engine still runs it under the same
   500 ms limit, so that it cannot hang the engine: overrunning is a timeout loss, an
   exception is caught and ignored and the game goes on. A bot keeps `onShotResult` to cheap
-  bookkeeping.
+  bookkeeping. **Exception:** after the winning shot the game is already decided, so a
+  timeout or an exception in that `onShotResult` call does not change the result: the
+  shooter still wins and the log shows no forfeit.
 - The engine never trusts the bot: every move is validated, every exception caught, every
   call guarded. The program finishes and exits after writing the log, even if an abandoned
   bot call is still running.
