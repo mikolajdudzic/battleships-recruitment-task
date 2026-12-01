@@ -19,7 +19,7 @@ architectural). Statements not marked are taken from the sources.
 
 - A rectangular board of `boardWidth` × `boardHeight` cells, by default 10 × 10 (the
   TASK.md board). **[Interpretation]** The board need not be square; nothing in the rules
-  may assume `boardWidth == boardHeight`. Each player has one board; a player shoots at the
+  may assume `boardWidth == boardHeight`. **[Interpretation]** Rectangular boards are only a matter of configuration: changing `boardWidth` or `boardHeight` is all that is needed and no other rule changes. The MVP plays on the default 10 × 10 board, so a non-square board is not required for the MVP. It stays configurable only to keep a rules change cheap and so that tests on a non-square board (e.g. 6 × 4) catch swapped `x` and `y`. Each player has one board; a player shoots at the
   opponent's board.
 - `Position(x, y)`: `x` is the column, `y` is the row. `(0,0)` is the top-left cell,
   `(boardWidth - 1, boardHeight - 1)` the bottom-right one (`(9,9)` by default). A position
