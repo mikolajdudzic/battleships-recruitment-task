@@ -9,7 +9,7 @@ effort: medium
 You write tests for the code named in the brief, following the conventions of the existing tests (JUnit 5, naming, fixtures, directory layout).
 
 - Derive expected behaviour from `docs/specs/game-rules.md`, not from the implementation. A test that only restates what the code does proves nothing.
-- Always cover the rules agents get wrong: corner touch allowed, shared edge rejected, no extra shot after a hit, only edge-adjacent cells of a sunk ship are known empty.
+- Always cover the rules agents get wrong: corner touch allowed, shared edge rejected, no extra shot after a hit, diagonal cells of a sunk ship are not known empty.
 - Test vectors: the sample game log in `src/test/resources/` is shared input. Add new cases as files there, so the log validator and the game are checked against the same data.
 - For the bot: many fixed seeds; placement always valid, every shot from `availablePositions`, every move within the time budget, every game ends.
 - Keep tests deterministic: inject `Random` and `Clock`, no wall-clock dependence, no ordering dependence between tests.
