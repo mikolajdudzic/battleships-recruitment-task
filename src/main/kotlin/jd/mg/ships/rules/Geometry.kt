@@ -14,13 +14,13 @@ internal class Geometry(private val config: RulesConfig) {
         }
     }
 
-    /** The orthogonal neighbours of [position] (Manhattan distance 1), including off-board ones. */
+    /** The orthogonal neighbours of [position] (Manhattan distance 1) that lie on the board. */
     fun edgeNeighbourList(position: Position): List<Position> = listOf(
         Position(position.x - 1, position.y),
         Position(position.x + 1, position.y),
         Position(position.x, position.y - 1),
         Position(position.x, position.y + 1),
-    )
+    ).filter(::isOnBoard)
 
     /** `x in 0 until boardWidth` and `y in 0 until boardHeight`. */
     fun isOnBoard(position: Position): Boolean =
