@@ -22,6 +22,10 @@ Task text: [docs/TASK.md](docs/TASK.md). Further docs (architecture, decisions):
   it contains no logic.
 - A bugfix starts with a test that reproduces the bug.
 
+## Code conventions
+
+Code style rules live in [docs/CODE_STYLE.md](docs/CODE_STYLE.md). Follow them and keep them there.
+
 ## Working in the repository
 
 - `main` is protected: everything goes in through pull requests, squash-merged,
