@@ -5,7 +5,11 @@ import jd.mg.ships.tournament.api.ShipPlacement
 import jd.mg.ships.tournament.api.Shot
 import jd.mg.ships.tournament.api.ShotResult
 
-/** The board of one player, shot at by the opponent: the accepted [fleet] and the shots made so far. */
+/**
+ * The board of one player, shot at by the opponent: the [fleet] and the shots made so far.
+ * The fleet must already be accepted by the placement validation (spec 3.2): ships on the board,
+ * of size at least 1, without overlap. The board does not check this itself.
+ */
 internal class TargetBoard(config: RulesConfig, fleet: List<ShipPlacement>) {
     private val geometry = Geometry(config)
     private val fleet: List<ShipPlacement> = fleet.toList()
@@ -27,9 +31,10 @@ internal class TargetBoard(config: RulesConfig, fleet: List<ShipPlacement>) {
      */
     fun shoot(position: Position): Shot {
         require(isValidShot(position)) { "Not a valid shot: $position" }
-        shotSet += position
+
         val hitShip = fleet.firstOrNull { position in geometry.shipCellList(it) }
 
+        shotSet += position
         return when {
             hitShip == null -> Shot(position, ShotResult.MISS)
             isSunk(hitShip) -> Shot(position, ShotResult.SUNK, hitShip)

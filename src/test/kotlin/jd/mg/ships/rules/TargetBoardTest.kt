@@ -191,6 +191,7 @@ class TargetBoardTest {
         val sunk = shots.last().sunkShip
         assertEquals(placement, sunk)
         assertEquals(pos(3, 4), shots.last().position)
+        assertTrue(shots.last().position in Geometry(RulesConfig.DEFAULT).shipCellList(placement))
     }
 
     @Test
@@ -215,6 +216,38 @@ class TargetBoardTest {
         assertTrue(board.isFleetSunk)
     }
 
+    @Test
+    fun `a vertical ship along the long edge of a 6x4 board is sunk cell by cell`() {
+        val placement = ship(4, 5, 0, VERTICAL)
+        val board = TargetBoard(smallConfig(6, 4, 4), listOf(placement))
+        val shots = board.shootAll(listOf(pos(5, 3), pos(5, 0), pos(5, 2), pos(5, 1)))
+        assertEquals(listOf(HIT, HIT, HIT, SUNK), shots.map { it.result })
+        assertEquals(placement, shots.last().sunkShip)
+        assertTrue(board.isFleetSunk)
+    }
+
+    @Test
+    fun `unshot positions on a 6x4 board keep row-major order when cells are missing`() {
+        val board = TargetBoard(smallConfig(6, 4, 2), listOf(ship(2, 0, 0)))
+        board.shootAll(listOf(pos(1, 0), pos(5, 3), pos(0, 2)))
+        val unshot = board.unshotPositionList()
+        assertEquals(21, unshot.size)
+        assertEquals(listOf(pos(0, 0), pos(2, 0)), unshot.take(2))
+        assertEquals(listOf(pos(0, 1), pos(1, 1)), unshot.drop(5).take(2))
+        assertEquals(pos(1, 2), unshot[11])
+        assertEquals(pos(4, 3), unshot.last())
+    }
+
+    @Test
+    fun `changing the fleet list after construction does not change the board`() {
+        val fleet = mutableListOf(ship(2, 0, 0))
+        val board = TargetBoard(RulesConfig.DEFAULT, fleet)
+        fleet.clear()
+        val shots = board.shootAll(listOf(pos(0, 0), pos(1, 0)))
+        assertEquals(SUNK, shots.last().result)
+        assertTrue(board.isFleetSunk)
+    }
+
     /**
      * Ships touching at a corner, (1,0) and (2,1). Cells around the sunk ship that hold no ship
      * are a MISS, they are not known empty in advance.
@@ -227,7 +260,7 @@ class TargetBoardTest {
      * ```
      */
     @Test
-    fun `a shot at the corner touch cell of a sunk ship is a miss`() {
+    fun `edge neighbours of a sunk ship that hold no ship are a miss`() {
         val first = ship(2, 0, 0)
         val second = ship(2, 2, 1, VERTICAL)
         val board = defaultBoard(first, second)
@@ -297,7 +330,7 @@ class TargetBoardTest {
     }
 
     /**
-     * Golden log: 5x3 board, one ship of size 2 at (1,1), horizontal.
+     * Scripted game: 5x3 board, one ship of size 2 at (1,1), horizontal.
      *
      * ```
      *   x 01234
@@ -309,7 +342,7 @@ class TargetBoardTest {
      * Script: (0,0) miss, (1,1) hit, (4,2) miss, (2,1) sunk. The fleet is sunk only after the last shot.
      */
     @Test
-    fun `golden log on a 5x3 board with one ship of size 2`() {
+    fun `scripted game on a 5x3 board with one ship of size 2`() {
         val placement = ship(2, 1, 1)
         val board = TargetBoard(smallConfig(5, 3, 2), listOf(placement))
         val script = listOf(pos(0, 0), pos(1, 1), pos(4, 2), pos(2, 1))
