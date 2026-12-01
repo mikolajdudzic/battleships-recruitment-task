@@ -255,4 +255,10 @@ class PlacementValidationTest {
         assertFalse(validatePlacement(default, accepted, ship(4, 0, 4)))
         assertTrue(validatePlacement(default, accepted, ship(3, 0, 4)))
     }
+
+    @Test
+    fun `validatePlacement rejects a non-positive size without throwing`() {
+        assertFalse(validatePlacement(default, emptyList(), ship(0, 0, 0)))
+        assertFalse(validatePlacement(default, emptyList(), ship(-1, 0, 0)))
+    }
 }

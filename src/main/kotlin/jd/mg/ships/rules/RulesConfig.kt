@@ -11,6 +11,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * [maxConsecutiveInvalidMoves]. A violation throws [IllegalArgumentException].
  *
  * [fleet] keeps duplicates, in the order in which sizes are passed to `placeShip`.
+ * Validation happens once, in the constructor, so the caller must not mutate the list it passes as [fleet].
  */
 data class RulesConfig(
     val boardWidth: Int = DEFAULT_BOARD_WIDTH,
