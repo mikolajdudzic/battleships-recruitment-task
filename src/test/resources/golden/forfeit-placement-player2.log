@@ -1,0 +1,4 @@
+19:59:48.680 place-ship: size=2 pos=(0,0) dir=horizontal
+19:59:48.690 place-ship: size=2 pos=(0,2) dir=horizontal
+19:59:48.710 game-over: result=win total-shots=0 enemy-total-shots=0
+19:59:48.710 enemy-ship: size=2 pos=(3,0) dir=horizontal
