@@ -52,6 +52,12 @@ definition and are not implemented.
    only the last one. If that search also fails, the answer is any valid placement of any
    remaining size (spec 7), and if none exists an arbitrary placement that the engine will reject
    (this last answer is not a layout and carries no guarantee).
+   The node limits are 300 for the randomised plan and 2000 for the deterministic search (a worst
+   case with no completion stays under 50 ms, spec 7). They are bounded on purpose: on a dense
+   board that is not the default one (for example six ships of size 3 on 9 x 4) the deterministic
+   search can miss a completion after a rejected answer, in about 3 % of the seeds. The default
+   10 x 10 board did not fail in 5000 runs. The search keeps one mutable counter array of blocked
+   cells, local to a search and restored on backtrack; it builds no result.
 3. **No guarantee for an arbitrary `ownFleet`.** A complete fleet that contains accepted ships
    we did not plan cannot always be found. In practice the plan of the first call is followed,
    so a re-plan happens only when the engine disagrees with our model of the rules. There is no
@@ -102,6 +108,8 @@ name `jd.mg.ships.bot.TournamentBot` is D10.
 - **7a:** the agreement test of the `BotBoard` constants against `RulesConfig.DEFAULT`, the plan with
   **uniform** draws, the deterministic re-plan, the retry rule, `chooseShot` returning a random
   available cell. `TournamentBot` is then playable, and `MatchRunner` switches player 1 to it.
+  `chooseShot` before the first `placeShip` returns a random available cell. The `ShotChooser` is
+  built lazily at the first shot call, from the fleet learned at the first `placeShip`.
 - **7b:** the density with hunt, then target, as two PRs. 7b-1 (hunt) holds `BotBoard`,
   `ShotKnowledge`, `DensityMap`, `ShotChooser` and the **import-scan test** of ADR 0003 for `bot/**`
   and `rules/**`, so the isolation is enforced from the first bot file on. A `SUNK` result whose ship
