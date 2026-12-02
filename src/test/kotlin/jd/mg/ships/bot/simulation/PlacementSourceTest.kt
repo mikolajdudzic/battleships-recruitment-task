@@ -25,6 +25,7 @@ class PlacementSourceTest {
         "random bot" to RandomBotPlacementSource,
         "edge hugging" to BorderBiasedPlacementSource.edgeHugging,
         "centre hugging" to BorderBiasedPlacementSource.centreHugging,
+        "neutral" to WeightedPlacementSource.neutral,
         "vertical" to WeightedPlacementSource.vertical,
         "horizontal" to WeightedPlacementSource.horizontal,
         "avoiding columns" to WeightedPlacementSource.avoidingColumns,
@@ -121,13 +122,13 @@ class PlacementSourceTest {
     }
 
     @Test
-    fun `grouped puts more ships close to another ship than uniform, and spread fewer`() {
-        val grouped: Double = meanOf(WeightedPlacementSource.grouped, ::closeShipCount)
-        val uniform: Double = meanOf(PlannerPlacementSource, ::closeShipCount)
-        val spread: Double = meanOf(WeightedPlacementSource.spread, ::closeShipCount)
+    fun `grouped puts more pairs of ships close to each other than uniform, and spread fewer`() {
+        val grouped: Double = meanOf(WeightedPlacementSource.grouped, ::closePairCount)
+        val uniform: Double = meanOf(PlannerPlacementSource, ::closePairCount)
+        val spread: Double = meanOf(WeightedPlacementSource.spread, ::closePairCount)
 
-        assertTrue(grouped > uniform + SHIP_MARGIN, "grouped $grouped, uniform $uniform")
-        assertTrue(uniform > spread + SHIP_MARGIN, "uniform $uniform, spread $spread")
+        assertTrue(grouped > uniform + PAIR_MARGIN, "grouped $grouped, uniform $uniform")
+        assertTrue(uniform > spread + PAIR_MARGIN, "uniform $uniform, spread $spread")
     }
 
     private fun meanOf(source: PlacementSource, measure: (List<ShipPlacement>) -> Int): Double =
@@ -139,9 +140,13 @@ class PlacementSourceTest {
     private fun guessedColumnCellCount(fleetList: List<ShipPlacement>): Int =
         fleetList.flatMap { cellList(it) }.count { it.x in GUESSED_COLUMN_SET }
 
-    /** Ships with a cell within two cells (Chebyshev distance) of a cell of another ship. */
-    private fun closeShipCount(fleetList: List<ShipPlacement>): Int =
-        fleetList.count { ship -> (fleetList - ship).any { areClose(ship, it) } }
+    /**
+     * Pairs of ships with a cell within two cells (Chebyshev distance) of a cell of the other. It counts pairs, not
+     * ships: on a 10 x 10 board nearly every ship is close to some other one, so a count of ships saturates.
+     */
+    private fun closePairCount(fleetList: List<ShipPlacement>): Int = fleetList.indices.sumOf { i ->
+        (i + 1 until fleetList.size).count { areClose(fleetList[i], fleetList[it]) }
+    }
 
     private fun areClose(ship: ShipPlacement, other: ShipPlacement): Boolean {
         val otherCellList: List<Position> = cellList(other)
@@ -182,9 +187,10 @@ class PlacementSourceTest {
     private companion object {
         const val SEED_COUNT = 20
         const val DISTINCT_SEED_COUNT = 10
-        const val BIAS_SEED_COUNT = 50
+        const val BIAS_SEED_COUNT = 300
         const val MARGIN = 2.0
         const val SHIP_MARGIN = 0.5
+        const val PAIR_MARGIN = 0.4
         val GUESSED_COLUMN_SET: Set<Int> = setOf(0, 4, 9)
     }
 }

@@ -5,9 +5,7 @@ import jd.mg.ships.bot.BotBoard
 import jd.mg.ships.bot.PlacementPlanner
 import jd.mg.ships.rules.FleetPlacement
 import jd.mg.ships.rules.Geometry
-import jd.mg.ships.rules.PlacementValidation
 import jd.mg.ships.rules.RulesConfig
-import jd.mg.ships.tournament.api.Direction
 import jd.mg.ships.tournament.api.Position
 import jd.mg.ships.tournament.api.ShipPlacement
 import kotlin.math.pow
@@ -62,81 +60,22 @@ internal object RandomBotPlacementSource : PlacementSource {
  * border, below 1 they keep to the middle, 1 is uniform over the placements of each ship. A dead end starts the fleet
  * again.
  */
-internal class BorderBiasedPlacementSource(private val borderFactor: Double) : PlacementSource {
-    override fun fleetList(config: RulesConfig, seed: Int): List<ShipPlacement> =
-        BorderDrawing(config, borderFactor, seed).fleetList()
-
+internal class BorderBiasedPlacementSource(borderFactor: Double) :
+    PlacementSource by WeightedPlacementSource(borderWeight(borderFactor)) {
     companion object {
         val edgeHugging = BorderBiasedPlacementSource(EDGE_FACTOR)
         val centreHugging = BorderBiasedPlacementSource(1.0 / EDGE_FACTOR)
 
         private const val EDGE_FACTOR = 3.0
-    }
-}
 
-/** One draw of a fleet by [BorderBiasedPlacementSource]: the rules and the random stream of one seed. */
-private class BorderDrawing(private val config: RulesConfig, private val borderFactor: Double, private val seed: Int) {
-    private val random = Random(seed)
-    private val geometry = Geometry(config)
-    private val validation = PlacementValidation(config)
-
-    fun fleetList(): List<ShipPlacement> {
-        val sizeList: List<Int> = config.fleet.sortedDescending()
-
-        for (attempt in 1..MAX_ATTEMPT_COUNT) {
-            val fleetList: List<ShipPlacement>? = attempt(sizeList)
-
-            if (fleetList != null) return fleetList
+        private fun borderWeight(borderFactor: Double) = PlacementWeight { config, _, ship ->
+            borderFactor.pow(Geometry(config).shipCellList(ship).count { isBorder(config, it) })
         }
-        error("no complete fleet in $MAX_ATTEMPT_COUNT attempts, seed $seed, $config")
-    }
 
-    /** All ships of [sizeList] in order, or `null` when a ship has no valid placement left. */
-    private fun attempt(sizeList: List<Int>): List<ShipPlacement>? {
-        var accepted: List<ShipPlacement> = emptyList()
-
-        for (size in sizeList) {
-            val candidateList: List<ShipPlacement> = candidateList(size)
-            val validList: List<ShipPlacement> = candidateList.filter { validation.validatePlacement(accepted, it) }
-
-            if (validList.isEmpty()) return null
-
-            accepted = accepted + draw(validList)
-        }
-        return accepted
-    }
-
-    private fun candidateList(size: Int): List<ShipPlacement> =
-        geometry.allPositionList().flatMap { directionCandidateList(size, it) }
-
-    private fun directionCandidateList(size: Int, position: Position): List<ShipPlacement> {
-        val directionList: List<Direction> = if (size == 1) listOf(Direction.HORIZONTAL) else Direction.entries
-
-        return directionList.map { ShipPlacement(size, position, it) }
-    }
-
-    private fun draw(validList: List<ShipPlacement>): ShipPlacement {
-        val weightList: List<Double> = validList.map(::weight)
-        val target: Double = random.nextDouble() * weightList.sum()
-        val cumulativeList: List<Double> = weightList.runningFold(0.0) { sum, weight -> sum + weight }.drop(1)
-        val index: Int = cumulativeList.indexOfFirst { it > target }
-
-        return validList[if (index < 0) validList.lastIndex else index]
-    }
-
-    private fun weight(ship: ShipPlacement): Double {
-        val cellList: List<Position> = geometry.shipCellList(ship)
-
-        return borderFactor.pow(cellList.count(::isBorder))
-    }
-
-    private fun isBorder(position: Position): Boolean = position.x == 0 ||
-        position.y == 0 ||
-        position.x == config.boardWidth - 1 ||
-        position.y == config.boardHeight - 1
-
-    private companion object {
-        const val MAX_ATTEMPT_COUNT = 1_000
+        private fun isBorder(config: RulesConfig, position: Position): Boolean = position.x == 0 ||
+            position.y == 0 ||
+            position.x == config.boardWidth - 1 ||
+            position.y == config.boardHeight - 1
     }
 }
 

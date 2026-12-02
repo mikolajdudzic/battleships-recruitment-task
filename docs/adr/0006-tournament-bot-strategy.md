@@ -139,6 +139,30 @@ game against it whatever its weights. Neither shows anything. Instead:
   uniform against uniform on other seeds shows no difference (z 0.2). Tip 1 therefore stays out
   unless the weights PR measures otherwise.
 
+### Result of the weights measurement (7c-2)
+
+1000 paired seeds (0 until 1000), each tip as a weight of factor 3 (or 1/3 for the opposite) in a
+largest-first draw, against the same draw with no weights (`WeightedPlacementSource` in the
+harness). Mean shots of our density shooter, A minus B (higher = A hides better):
+
+| A against neutral | A - B | SE | z | verdict |
+|---|---|---|---|---|
+| vertical (tip 4) | -0.01 | 0.18 | -0.1 | below the bar |
+| horizontal (the opposite) | +0.14 | 0.17 | 0.8 | below the bar |
+| avoid columns 1, 5, 10 (tip 1) | -1.16 | 0.17 | -6.8 | **hurts** |
+| prefer columns 1, 5, 10 (the opposite) | +3.48 | 0.18 | 19.2 | helps |
+| grouped (tip 5) | +0.28 | 0.17 | 1.6 | below the 2 SE bar |
+| spread (the opposite) | +0.13 | 0.17 | 0.8 | below the bar |
+| all three tips together | -0.99 | 0.17 | -5.9 | **hurts** (tip 1) |
+| planner against neutral (null row) | +0.02 | 0.18 | 0.1 | below the bar, as it must |
+
+The neutral mean is 50.95 shots. By the rule above, **no tip of the page stays**: tips 4 and 5 do
+not reach 2 SE (a difference too small to see at 1000 seeds is not proof of none; for tip 4 none is
+expected, since the density is symmetric in x and y), and tip 1 hurts, as expected. The first,
+middle and last column together hide a fleet better against a density shooter (+3.48 shots, about
+7 % of 50.95); this is the page's tip turned upside down, and it was measured against this one
+shooter only. The measurement does not say which of the three columns causes it.
+
 ## Rejected alternatives
 
 - **Take the page literally** (shoot the columns 1, 5, 10 and "easy" cells first, expect
