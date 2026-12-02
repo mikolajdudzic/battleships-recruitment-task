@@ -108,7 +108,8 @@ class PlacementPlannerTest {
 
     @Test
     fun `the first ship is drawn uniformly over its placements`() {
-        // 4 x 2, fleet [2]: horizontal (4 - 2 + 1) * 2 = 6, vertical (2 - 2 + 1) * 4 = 4: ten placements, about 100 each.
+        // 4 x 2, fleet [2]: horizontal (4 - 2 + 1) * 2 = 6, vertical (2 - 2 + 1) * 4 = 4.
+        // Ten placements, about 100 each.
         val board = BotBoard(width = 4, height = 2)
         val firstList: List<ShipPlacement> =
             (0 until UNIFORM_SEED_COUNT).map { PlacementPlanner(board, Random(it)).next(emptyList(), listOf(2)) }
