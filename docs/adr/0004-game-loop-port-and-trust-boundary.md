@@ -22,7 +22,7 @@ likely target of a live change in the interview (invalid-move limit, retryable t
   `TimedOut` (over the limit or never returned) are single objects that belong to all three types. A ship
   can therefore never be given where a shot is expected, and `Game` needs no case for a wrong kind.
 - **One trust boundary.** The bot guard (step 3) is the only adapter from `Bot` to `Player` and the
-  only code that catches `Throwable`, maps `null` and null fields to `Failed`, measures time and hands
+  only code that catches `Throwable`, maps a returned `null` to `Failed`, measures time and hands
   the bot read-only copies of its list arguments. `Game` has no `try`/`catch`, no clock and no time
   source; an exception thrown by a `Player` is an engine bug and propagates.
 - **Rule validity stays in `Game`.** Every `ShipChosen` and `ShotChosen` value is checked by the rules
@@ -70,7 +70,7 @@ likely target of a live change in the interview (invalid-move limit, retryable t
 - Making a timeout retryable means deleting one `TimedOut` line in each of the two loops in `Game`, but
   the bot guard must then run all calls of one bot on a single worker thread so a retry never overlaps an
   abandoned call. Under the current rules no call follows a timeout.
-- The bot guard needs its own tests for exceptions, `null`, null fields, timing and argument mutation;
+- The bot guard needs its own tests for exceptions, `null`, timing and argument mutation;
   `Game` tests do not cover them.
 - A bug in the bot guard that lets an exception escape crashes the game instead of counting as an
   invalid move.
@@ -93,3 +93,10 @@ bot guard. The two loops have three `return`s (detekt allows two), so they carry
 A second follow-up replaced the `(GameEvent) -> Unit` listener with the `GameListener` `fun interface`, so
 the game code has no function-typed parameter at all, and made `takeTurn` check `TimedOut` first, like
 `placeNextShip`.
+
+## Amendment 2026-12-02 (ADR 0005)
+
+The bot guard does not check null fields of a returned `ShipPlacement`, `Position` or `Shot`: the contract
+data classes reject `null` in their constructors, so the exception happens inside the bot and is `Failed`
+(ADR 0005). The guard keeps working after a timeout once the abandoned call has returned, which keeps the
+claim above true that a retryable timeout needs only one `TimedOut` line deleted in each loop of `Game`.
