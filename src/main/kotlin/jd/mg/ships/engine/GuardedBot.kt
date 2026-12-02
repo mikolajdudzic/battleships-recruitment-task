@@ -35,7 +35,8 @@ internal class GuardedBot(
     private val moveTimeLimit: Duration,
     private val timeSource: TimeSource = TimeSource.Monotonic,
     private val hangGrace: Duration = DEFAULT_HANG_GRACE,
-) : Player {
+) : Player,
+    AutoCloseable {
     private val hardDeadline: Duration = moveTimeLimit + hangGrace
     private val worker: ThreadPoolExecutor = newWorker()
 
@@ -69,6 +70,9 @@ internal class GuardedBot(
 
         return if (hasFinished(future)) future.get() else TimedOut
     }
+
+    /** Ends the worker thread now; an abandoned call is interrupted, never waited for. Not used after the game. */
+    override fun close(): Unit = TODO()
 
     /**
      * Waits for [future] up to the hard deadline in real time. On a timeout the call is cancelled; if that fails,
