@@ -76,17 +76,6 @@ class TournamentBotTest {
     }
 
     @Test
-    fun `the placement follows the board it was given, also a board that is not square`() {
-        val rules = RulesConfig(boardWidth = 6, boardHeight = 4, fleet = listOf(3, 2, 2))
-
-        for (seed in seedRange) {
-            val bot = TournamentBot(BotBoard(width = 6, height = 4), Random(seed))
-
-            assertEquals(rules.fleet.sorted(), placedFleetList(bot, rules).map { it.size }.sorted(), "seed $seed")
-        }
-    }
-
-    @Test
     fun `a retry of placeShip with the same fleet gets another answer`() {
         for (seed in seedRange) {
             val bot = TournamentBot(Random(seed))
@@ -107,39 +96,46 @@ class TournamentBotTest {
     }
 
     @Test
-    fun `the fleet is learned from the first placeShip, own ships and remaining sizes together`() {
-        // 6 x 1, fleet [2, 3] (an own ship of size 2 and a remaining 3), a miss at (3,0): by hand the size 3 fits
-        // only in the cells 0..2 and the size 2 in 0-1, 1-2 and 4-5, so (1,0) has the highest density (2 + 1)
-        // and every other cell less. A fleet of [3] alone would tie the cells 0, 1 and 2.
-        val board = BotBoard(width = 6, height = 1)
-        val available: List<Position> = board.allPositionList() - Position(3, 0)
-        val own = ShipPlacement(2, Position(4, 0), Direction.HORIZONTAL)
+    fun `the fleet is learned from the first placeShip, from the own ships and from the remaining sizes`() {
+        // Fleet [10]: a ship of size 10 fills a whole row or a whole column of the 10 x 10 board. A miss at (5, 5)
+        // kills the row 5 and the column 5, so by hand every cell outside them has density 2, the others 1: the shot
+        // is outside the row 5 and the column 5. A bot that had not learned the fleet would shoot at random.
+        val own = ShipPlacement(10, Position(0, 0), Direction.HORIZONTAL)
+        val available: List<Position> = BotBoard().allPositionList() - Position(5, 5)
 
         for (seed in seedRange) {
-            val bot = TournamentBot(board, Random(seed))
+            val learnedFromOwn = TournamentBot(Random(seed))
+            val learnedFromRemaining = TournamentBot(Random(seed))
 
-            bot.placeShip(listOf(own), listOf(3))
-            bot.onShotResult(Shot(Position(3, 0), ShotResult.MISS))
+            learnedFromOwn.placeShip(listOf(own), emptyList())
+            learnedFromRemaining.placeShip(emptyList(), listOf(10))
 
-            assertEquals(Position(1, 0), bot.chooseShot(available), "seed $seed")
+            for (bot in listOf(learnedFromOwn, learnedFromRemaining)) {
+                bot.onShotResult(Shot(Position(5, 5), ShotResult.MISS))
+
+                val shot: Position = bot.chooseShot(available)
+
+                assertTrue(shot.x != 5 && shot.y != 5, "seed $seed, $shot")
+            }
         }
     }
 
     @Test
     fun `a result of a shot is recorded, so the cells next to a sunk ship are not shot while others remain`() {
-        // 6 x 1, fleet [2, 2]: a sunk ship at (1,0)-(2,0) makes (0,0) and (3,0) known empty (spec 5).
-        val board = BotBoard(width = 6, height = 1)
+        // Fleet [2, 2]: a sunk ship at (1, 0)-(2, 0) makes (0, 0), (3, 0), (1, 1) and (2, 1) known empty (spec 5), so
+        // their density is 0. The corner (9, 9) has a low density, but a positive one: it is the only possible answer.
         val sunk = ShipPlacement(2, Position(1, 0), Direction.HORIZONTAL)
-        val available: List<Position> = listOf(Position(0, 0), Position(3, 0), Position(4, 0), Position(5, 0))
+        val available: List<Position> =
+            listOf(Position(0, 0), Position(3, 0), Position(1, 1), Position(2, 1), Position(9, 9))
 
         for (seed in seedRange) {
-            val bot = TournamentBot(board, Random(seed))
+            val bot = TournamentBot(Random(seed))
 
             bot.placeShip(emptyList(), listOf(2, 2))
             bot.onShotResult(Shot(Position(1, 0), ShotResult.HIT))
             bot.onShotResult(Shot(Position(2, 0), ShotResult.SUNK, sunk))
 
-            assertTrue(bot.chooseShot(available) in listOf(Position(4, 0), Position(5, 0)), "seed $seed")
+            assertEquals(Position(9, 9), bot.chooseShot(available), "seed $seed")
         }
     }
 

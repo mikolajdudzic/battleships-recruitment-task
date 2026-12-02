@@ -25,21 +25,21 @@ import kotlin.time.Duration.Companion.seconds
 class TournamentBotGameTest {
     private val generousConfig: RulesConfig = RulesConfig(moveTimeLimit = GENEROUS_LIMIT_SECONDS.seconds)
 
+    // The bot has the board of ADR 0002, so every configuration has that board; boards that are not square or dense are
+    // covered by the tests of PlacementPlanner and ShotChooser, which take a board.
     private val configList: List<RulesConfig> = listOf(
         generousConfig,
-        generousConfig.copy(boardWidth = 6, boardHeight = 4, fleet = listOf(3, 2, 2)),
-        generousConfig.copy(boardWidth = 4, boardHeight = 6, fleet = listOf(3, 2, 2)),
-        generousConfig.copy(boardWidth = 5, boardHeight = 5, fleet = listOf(5, 5, 5)),
-        generousConfig.copy(boardWidth = 5, boardHeight = 3, fleet = listOf(2)),
+        generousConfig.copy(fleet = listOf(5, 5, 5, 5)),
+        generousConfig.copy(fleet = listOf(2)),
+        generousConfig.copy(fleet = listOf(4, 3, 3, 2, 2, 2, 1, 1)),
     )
 
     private class Played(val result: GameResult, val bot: CheckedBot, val log: String)
 
-    /** Player 1 is a [TournamentBot] on the board of [config]; [player2] is made from [random] if it is `null`. */
+    /** Player 1 is a [TournamentBot] unless given; [player2] is made from [random] if it is `null`. */
     private fun play(config: RulesConfig, seed: Int, player2: Bot? = null, player1: Bot? = null): Played {
         val random = Random(seed)
-        val board = BotBoard(config.boardWidth, config.boardHeight)
-        val checked = CheckedBot(player1 ?: TournamentBot(board, random), config)
+        val checked = CheckedBot(player1 ?: TournamentBot(random), config)
         val guard1 = GuardedBot(checked, config.moveTimeLimit)
         val guard2 = GuardedBot(player2 ?: RandomBot(config, random), config.moveTimeLimit)
         val recorder = GameLogRecorder(SteppingClock(SAMPLE_START, 1, PLUS_TWO))
