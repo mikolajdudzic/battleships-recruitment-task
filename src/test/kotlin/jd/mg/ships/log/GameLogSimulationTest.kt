@@ -59,6 +59,20 @@ class GameLogSimulationTest {
     }
 
     @Test
+    fun `a simulated log with a flipped result is rejected, so the check is not vacuous`() {
+        val played: Played = play(RulesConfig.DEFAULT, seed = 0, mistakeChance = 0.0)
+        val flipped: String = if ("result=win" in played.log) {
+            played.log.replace("result=win", "result=loss")
+        } else {
+            played.log.replace("result=loss", "result=win")
+        }
+        val kindList: List<ProblemKind> = GameLogValidator(RulesConfig.DEFAULT).validate(flipped).map { it.kind }
+
+        assertEquals(EndReason.FLEET_SUNK, played.result.endReason)
+        assertEquals(listOf(ProblemKind.RESULT_MISMATCH), kindList)
+    }
+
+    @Test
     fun `both players win some of the simulated games, so the check covers both results`() {
         val winnerList = seedRange.map { play(RulesConfig.DEFAULT, it, mistakeChance = 0.0).result.winner }
 
