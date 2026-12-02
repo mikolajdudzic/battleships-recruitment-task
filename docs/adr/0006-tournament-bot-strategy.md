@@ -1,0 +1,156 @@
+# ADR 0006: Strategy of the tournament bot
+
+- **Status:** Proposed (D16, pending approval)
+- **Date:** 2026-12-02
+
+## Context
+
+The owner chose [How to Win at Battleship](https://www.instructables.com/How-to-Win-at-Battleship/)
+as the source of the strategy. The page teaches **psychology against a human opponent**; it has
+no algorithm. Its tips, numbered as in the page:
+
+- Placement (step 1): (1) avoid columns 1, 5 and 10, the most guessed; (2) avoid cells that are
+  easy to say (B2, J9); (3) prefer hard-to-say cells (H8, I2); (4) place mostly vertically, with
+  one or two small ships horizontal; (5) keep ships in a close group, without a shared edge
+  (a corner is fine); (6) leave empty space.
+- Shooting (step 2): the reverse of the placement tips; expect mostly horizontal ships; look for
+  patterns and symmetry; in a gap shoot the **middle** of the space a ship could still fit in
+  (the page's example: a carrier between B1 and B7, shoot B4 or B5).
+
+The page does **not** cover parity (checkerboard) search, what to do after a hit (orientation,
+neighbours, finishing a ship), or any rule detail. The opponent in the tournament is another
+bot, whose habits we do not know, so a psychological edge is unproven.
+
+The rules limit the design (spec 3, 5, 7, 8): a hit does not say which ship it belongs to,
+deductions only along edges, the fleet comes from `remainingShipSizes`, the board size is a
+constant in the bot (ADR 0002), at most 50 ms per call, never throws, a retry must differ from
+the invalid answer.
+
+## Decision
+
+### Placement
+
+The page's tips 1, 4, 5 and 6 are **soft weights** in the draw of candidates, never hard rules:
+the board is dense, and the invariant of spec 3.3 comes first. Tips 2 and 3 have no objective
+definition and are not implemented.
+
+1. **Plan.** At the first call the bot plans the whole fleet by randomised backtracking with a
+   node limit. Each call returns the next ship of the plan. Candidates of a ship are drawn by
+   weight:
+   - a vertical ship weighs more than a horizontal one (tip 4); a cap of at most two horizontal
+     ships is a tendency of the weights, not a filter;
+   - cells in the first, the middle and the last column weigh less (tip 1); the columns are
+     derived from the width (`0`, `(width - 1) / 2`, `width - 1`), not written as literals;
+   - a ship weighs more when a cell of it is at Chebyshev distance 1 (a corner touch) or 2 (one
+     empty cell between) from a planned cell, which groups ships (tip 5); edge contact stays
+     forbidden by the rules, and the empty space of tip 6 is what grouping leaves, with no
+     weight of its own.
+   The weights are constants in one place and can be set to neutral.
+2. **Re-plan.** If `ownFleet` does not continue the plan, or a call is a retry, the bot plans
+   again from `ownFleet` with a **deterministic search**: no weights, a fixed candidate order
+   and its own node limit. Every placement rejected so far is excluded from all later plans, not
+   only the last one. If that search also fails, the answer is any valid placement of any
+   remaining size (spec 7), and if none exists an arbitrary placement that the engine will reject
+   (this last answer is not a layout and carries no guarantee).
+3. **No guarantee for an arbitrary `ownFleet`.** A complete fleet that contains accepted ships
+   we did not plan cannot always be found. In practice the plan of the first call is followed,
+   so a re-plan happens only when the engine disagrees with our model of the rules. There is no
+   hard-coded fallback layout: it would hold only for the default fleet and for an empty
+   `ownFleet`, and ADR 0002 says that changing the fleet is free for the bot.
+
+### Shooting
+
+Hunt/target with a probability density. It is a standard technique; the page only motivates its
+"shoot the middle of the gap".
+
+1. **State.** The shots with their results, the sizes of the sunk ships, and the full fleet
+   learned at the first `placeShip` (own fleet plus remaining sizes; both players have the same
+   fleet). `ShotKnowledge` records `shot.position` from `onShotResult`, never a remembered
+   answer; `onShotResult` never throws, also on `SUNK` with a null `sunkShip`.
+2. **Density.** For every ship still unsunk, **counted by how many of each size remain** (four
+   ships of size 2 weigh four times one), and for every placement that fits the board, add one
+   to each of its cells. A placement is dropped if it covers a known miss, a cell of a sunk ship,
+   or an edge neighbour of a sunk ship (spec 5), or if one of its cells is edge-adjacent to an
+   unsunk hit that the placement does not cover (that hit would belong to another ship that
+   touches this one by an edge, which spec 3.2 forbids). A diagonal cell is never excluded.
+3. **Hunt** (no unsunk hit): shoot the cell of the highest density. Randomness only breaks ties
+   between cells of equal density.
+4. **Target** (an unsunk hit exists): count only the placements that cover at least one unsunk
+   hit. Two hits fix the axis and the drop rule finishes the ship without a state machine. After
+   `SUNK` the sunk cells and their edge neighbours leave the density; other hits stay unsunk. If
+   no placement covers an unsunk hit (an inconsistent state), use the hunt density.
+5. **Retry.** A `chooseShot` call is a retry when the last answer is still in
+   `availablePositions` (spec 7: `availablePositions` overrides what the bot remembers; this
+   agrees with "no `onShotResult` in between" under our engine and survives a lost
+   `onShotResult`). Every answer rejected in the current turn is excluded, and the answer is a
+   random remaining available cell: the simplest path, because the density may fail the same way
+   again.
+6. **Never throws.** `chooseShot` returns a member of `availablePositions`; if the density has
+   nothing, a random member. `Random` is a constructor parameter with a default (spec 7).
+   The density is built without mutating a map (`groupingBy { }.eachCount()` over the covered
+   cells).
+
+### Structure and delivery
+
+All in `jd.mg.ships.bot`, depending only on `tournament.api` and the stdlib: `TournamentBot` (the
+`Bot`, public no-argument constructor), `BotBoard` (width and height as constructor parameters
+that default to the constants of ADR 0002, so tests can use a 6 x 4 board; **one** neighbour
+function, used by the planner and the density, so a rule change is one edit), `PlacementPlanner`,
+`ShotKnowledge` and `DensityMap`. The class name `jd.mg.ships.bot.TournamentBot` is D10.
+
+- **7a:** `BotBoard` with the agreement test against `RulesConfig.DEFAULT`, the plan with
+  **uniform** draws, the deterministic re-plan, the retry rule, `chooseShot` returning a random
+  available cell, and the **import-scan test** of ADR 0003 (it does not exist yet, for the bot or
+  for `rules/**`). `TournamentBot` is then playable, and `MatchRunner` switches player 1 to it.
+- **7b:** the density with hunt, then target, as two PRs.
+- **7c:** the measurement harness, then the placement weights behind constants.
+
+## Measuring the soft weights
+
+`RandomBot` ignores results, so the number of shots it needs does not depend on where the ships
+are: the placement weights have **no effect** against it, and a density bot wins nearly every
+game against it whatever its weights. Neither shows anything. Instead:
+
+- the metric is the mean number of shots our own **density shooter** needs to sink the whole
+  fleet, on paired seeds (weighted placement and uniform placement on the same seeds);
+- at least 1000 paired seeds, fixed before measuring; a weight stays only if it lowers the mean
+  by more than two standard errors, otherwise it is set to neutral;
+- avoiding the first and last column probably **hurts** against a density shooter: edge cells
+  have the lowest density, so avoiding them puts ships into the cells it checks first. Tip 1 is
+  therefore the first one expected to fail the test.
+
+## Rejected alternatives
+
+- **Take the page literally** (shoot the columns 1, 5, 10 and "easy" cells first, expect
+  horizontal ships), as a hunt prior or tie-break: it is a model of human habit with no coverage
+  guarantee; against `RandomBot` its result is already known (no effect), and against a density
+  opponent it has no reason to help. It would be code built to be deleted.
+- **Parity (checkerboard) hunt plus a target state machine:** the usual baseline, but it needs
+  hand-written states for the axis and the finishing and does not use the remaining sizes. The
+  density covers both and is shorter to test; it tends towards a checkerboard without
+  guaranteeing one.
+- **Uniform random placement only:** valid, but ignores what the owner took from the page. It is
+  the starting point of 7a and the reference of 7c.
+- **Hard placement rules from the page** (never use columns 1, 5, 10; at most two horizontal
+  ships): can make a dense fleet unplaceable. They are weights.
+- **A hard-coded fallback layout:** see Placement 3.
+
+## Consequences
+
+- The placement weights have **no proven effect** against a bot opponent. 7c decides, by the rule
+  above, which stay.
+- Each call recounts the density: a few distinct sizes x 2 directions x 100 cells x at most 5
+  cells, far below 50 ms; 7c checks the maximum over many seeds, also on a cold JVM.
+- Spec 3.3 is amended in the same PR: it no longer names a fixed fallback layout.
+- The adjacency rule exists in the bot and in the engine (ADR 0002). The tests of the bot's
+  placements use the engine's `PlacementValidation` and `FleetPlacement` (tests may import
+  them), so the duplicate is checked against the engine itself.
+- Tests come first (TDD) from spec 3, 5 and 7:
+  - a seeded property test: build a random valid enemy fleet, shoot it in a random order, and
+    after every shot assert that the true placement of no unsunk ship was dropped (the strongest
+    proof that the deductions are sound; it assumes a rule-abiding opponent and truthful results);
+  - the worked cases: two diagonal hits of different ships keep both true ships; a hit diagonal
+    to a sunk ship drops the placements through the neighbour cells of that ship and keeps the
+    others;
+  - the table of spec 5, including "a diagonal is not excluded"; a non-square board (spec 9.10);
+  - the retry rules, membership of `availablePositions`, and the 50 ms bound.
