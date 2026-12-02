@@ -107,9 +107,41 @@ class ShotKnowledgeTest {
     }
 
     @Test
+    fun `a sunk ship that does not lie on the board is taken as a hit only`() {
+        val huge = ShipPlacement(HUGE_SIZE, Position(0, 0), Direction.HORIZONTAL)
+        val knowledge: ShotKnowledge = fresh.after(Shot(Position(0, 0), ShotResult.SUNK, huge))
+
+        assertEquals(emptyList(), knowledge.sunkShipList)
+        assertEquals(setOf(Position(0, 0)), knowledge.unsunkHitSet)
+        assertEquals(listOf(2, 2, 1), knowledge.remainingSizeList)
+    }
+
+    @Test
+    fun `a sunk ship that does not contain the shot is taken as a hit only`() {
+        val elsewhere = ShipPlacement(2, Position(0, 2), Direction.HORIZONTAL)
+        val knowledge: ShotKnowledge = fresh.after(Shot(Position(3, 0), ShotResult.SUNK, elsewhere))
+
+        assertEquals(emptyList(), knowledge.sunkShipList)
+        assertEquals(setOf(Position(3, 0)), knowledge.unsunkHitSet)
+        assertEquals(listOf(2, 2, 1), knowledge.remainingSizeList)
+    }
+
+    @Test
+    fun `the same ship reported sunk twice leaves the fleet once`() {
+        val knowledge: ShotKnowledge = sinkInMiddle(fresh).after(Shot(Position(1, 1), ShotResult.SUNK, sunkShip))
+
+        assertEquals(listOf(sunkShip), knowledge.sunkShipList)
+        assertEquals(listOf(2, 1), knowledge.remainingSizeList)
+    }
+
+    @Test
     fun `the earlier state is not changed by a shot`() {
         fresh.after(Shot(Position(1, 1), ShotResult.MISS))
 
         assertEquals(emptySet(), fresh.missSet)
+    }
+
+    private companion object {
+        const val HUGE_SIZE = 1_000_000
     }
 }

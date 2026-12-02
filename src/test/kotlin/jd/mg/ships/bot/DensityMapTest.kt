@@ -156,6 +156,17 @@ class DensityMapTest {
     }
 
     @Test
+    fun `a placement that leaves the board is not possible`() {
+        val knowledge = ShotKnowledge(BotBoard(width = 5, height = 1), listOf(2))
+        val density = DensityMap()
+
+        assertFalse(density.isPossible(horizontal(2, 4), knowledge))
+        assertFalse(density.isPossible(horizontal(2, -1), knowledge))
+        assertFalse(density.isPossible(ShipPlacement(2, Position(0, 0), Direction.VERTICAL), knowledge))
+        assertTrue(density.isPossible(horizontal(2, 3), knowledge))
+    }
+
+    @Test
     fun `isPossible follows the same rules for one placement`() {
         val board = BotBoard(width = 5, height = 1)
         val density = DensityMap()

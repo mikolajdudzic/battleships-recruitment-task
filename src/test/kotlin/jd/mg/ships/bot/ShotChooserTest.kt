@@ -203,6 +203,13 @@ class ShotChooserTest {
     }
 
     @Test
+    fun `every choice of whole default games, the first one of a cold chooser included, takes under 50 ms`() {
+        val slowest: Long = (0 until TIMED_GAME_COUNT).maxOf { timedGame(RulesConfig.DEFAULT, it) }
+
+        assertTrue(slowest < MAX_CALL_NANOS, "the slowest call took ${slowest / NANOS_PER_MILLI} ms")
+    }
+
+    @Test
     fun `a sunk ship of an odd size does not break the next choice`() {
         val chooser: ShotChooser = chooser(strip, listOf(3), seed = 0)
         val odd = ShipPlacement(9, Position(3, 0), Direction.HORIZONTAL)
@@ -212,6 +219,28 @@ class ShotChooserTest {
         chooser.record(Shot(Position(3, 0), ShotResult.SUNK, odd))
 
         assertTrue(chooser.choose(available) in available)
+    }
+
+    /** Plays one game and returns the longest time of one `choose` call, in nanoseconds. */
+    private fun timedGame(config: RulesConfig, seed: Int): Long {
+        val bot = RandomBot(config, Random(seed))
+        val placement = FleetPlacement(config)
+
+        repeat(config.fleet.size) { placement.place(bot.placeShip(placement.accepted, placement.remainingShipSizes)) }
+
+        val target = TargetBoard(config, placement.accepted)
+        val chooser = ShotChooser(BotBoard(config.boardWidth, config.boardHeight), config.fleet, Random(seed))
+        var slowest = 0L
+
+        while (!target.isFleetSunk) {
+            val available: List<Position> = target.unshotPositionList()
+            val start: Long = System.nanoTime()
+            val position: Position = chooser.choose(available)
+
+            slowest = maxOf(slowest, System.nanoTime() - start)
+            chooser.record(target.shoot(position))
+        }
+        return slowest
     }
 
     /** Plays one game to the end; every answer must be available. Returns the number of shots. */
@@ -242,5 +271,8 @@ class ShotChooserTest {
         const val GAME_COUNT = 30
         const val SHOTS_PER_GAME = 60
         const val RESULT_ODDS = 4
+        const val TIMED_GAME_COUNT = 20
+        const val MAX_CALL_NANOS = 50_000_000L
+        const val NANOS_PER_MILLI = 1_000_000L
     }
 }
