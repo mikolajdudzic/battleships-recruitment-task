@@ -44,8 +44,10 @@ without help from the bot.
   it returns `true`, the answer is `TimedOut` and the call is abandoned (interrupted as a courtesy, never
   relied on). A fresh `Future` per call, never a shared result queue, means a stale late result can never
   reach a later call.
-- **State after a timeout.** While an abandoned call is still running (`!previousFuture.isDone`) the
-  guard answers `TimedOut` to every later call without starting work. If the late call did return, the
+- **State after a timeout.** While an abandoned call is still running the guard answers `TimedOut` to
+  every later call without starting work. "Still running" is a volatile flag that the worker sets around
+  the bot call, not `!previousFuture.isDone`: a `Future` cancelled by `cancel(true)` is done at once,
+  while its bot call may run on (found in the green step). If the late call did return, the
   worker is free and the guard works normally. Under the current rules no call follows a timeout; this
   rule is what keeps ADR 0004's claim true that a retryable timeout needs only one `TimedOut` line
   deleted in each loop of `Game`.
