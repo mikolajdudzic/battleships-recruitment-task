@@ -35,6 +35,26 @@ class OptInSimulationTest {
     }
 
     @Test
+    fun `soft placement weights against neutral weights, on paired seeds`() {
+        val neutralList: List<Int> = comparison.shotCountList(WeightedPlacementSource.neutral, seedRange)
+        val sourceMap: Map<String, PlacementSource> = linkedMapOf(
+            "vertical" to WeightedPlacementSource.vertical,
+            "horizontal" to WeightedPlacementSource.horizontal,
+            "avoiding columns" to WeightedPlacementSource.avoidingColumns,
+            "preferring columns" to WeightedPlacementSource.preferringColumns,
+            "grouped" to WeightedPlacementSource.grouped,
+            "spread" to WeightedPlacementSource.spread,
+            "all tips" to WeightedPlacementSource.allTips,
+            "planner" to PlannerPlacementSource,
+        )
+        val resultList: List<ComparisonResult> = sourceMap.map { (name, source) ->
+            ComparisonResult(name, "neutral", seedRange, comparison.shotCountList(source, seedRange), neutralList)
+        }
+
+        println(ComparisonReport.table(resultList))
+    }
+
+    @Test
     fun `tournament bot against random bot through the engine`() {
         val summary: MatchSummary = BotMatchSimulation().run(seedRange)
 
