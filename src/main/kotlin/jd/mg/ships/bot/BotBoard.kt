@@ -49,8 +49,8 @@ internal class BotBoard(val width: Int = WIDTH, val height: Int = HEIGHT) {
         allPositionList().map { ShipPlacement(size, it, direction) }.filter(::fits)
 
     private fun fits(ship: ShipPlacement): Boolean = when (ship.direction) {
-        Direction.HORIZONTAL -> ship.position.x + ship.size <= width
-        Direction.VERTICAL -> ship.position.y + ship.size <= height
+        Direction.HORIZONTAL -> ship.size <= width - ship.position.x
+        Direction.VERTICAL -> ship.size <= height - ship.position.y
     }
 
     private fun rowPositionList(y: Int): List<Position> = (0 until width).map { x -> Position(x, y) }

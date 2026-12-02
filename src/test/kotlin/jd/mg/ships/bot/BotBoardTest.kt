@@ -105,4 +105,13 @@ class BotBoardTest {
     fun `a ship of size 1 has one placement per cell`() {
         assertEquals(24, board.placementList(1).size)
     }
+
+    @Test
+    fun `a ship of an absurd size has no placement and its size does not overflow`() {
+        val board = BotBoard()
+
+        assertEquals(emptyList(), board.placementList(Int.MAX_VALUE))
+        assertEquals(emptyList(), board.placementList(Int.MAX_VALUE - 1))
+        assertEquals(emptyList(), board.placementList(BotBoard.WIDTH + 1))
+    }
 }
