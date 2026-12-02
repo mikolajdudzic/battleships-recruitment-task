@@ -71,8 +71,13 @@ internal class GuardedBot(
         return if (hasFinished(future)) future.get() else TimedOut
     }
 
-    /** Ends the worker thread now; an abandoned call is interrupted, never waited for. Not used after the game. */
-    override fun close(): Unit = TODO()
+    /**
+     * Ends the worker thread now: an abandoned call is interrupted (as a courtesy), never waited for. The caller of
+     * the game closes the guard after it; the idle time-out of the worker is only a safety net. No call after this.
+     */
+    override fun close() {
+        worker.shutdownNow()
+    }
 
     /**
      * Waits for [future] up to the hard deadline in real time. On a timeout the call is cancelled; if that fails,
