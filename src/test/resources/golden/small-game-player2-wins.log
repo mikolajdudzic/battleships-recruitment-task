@@ -1,0 +1,6 @@
+19:59:48.680 place-ship: size=2 pos=(2,1) dir=vertical
+19:59:48.700 enemy-shot: pos=(2,1) result=hit
+19:59:48.710 shot: pos=(0,0) result=miss
+19:59:48.720 enemy-shot: pos=(2,2) result=sunk ship-size=2
+19:59:48.730 game-over: result=loss total-shots=1 enemy-total-shots=2
+19:59:48.730 enemy-ship: size=2 pos=(4,0) dir=vertical
