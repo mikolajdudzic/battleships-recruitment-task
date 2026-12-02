@@ -96,13 +96,16 @@ All in `jd.mg.ships.bot`, depending only on `tournament.api` and the stdlib: `To
 `Bot`, public no-argument constructor), `BotBoard` (width and height as constructor parameters
 that default to the constants of ADR 0002, so tests can use a 6 x 4 board; **one** neighbour
 function, used by the planner and the density, so a rule change is one edit), `PlacementPlanner`,
-`ShotKnowledge` and `DensityMap`. The class name `jd.mg.ships.bot.TournamentBot` is D10.
+`ShotKnowledge`, `DensityMap` and `ShotChooser` (hunt and the retry rule of shooting). The class
+name `jd.mg.ships.bot.TournamentBot` is D10.
 
-- **7a:** `BotBoard` with the agreement test against `RulesConfig.DEFAULT`, the plan with
+- **7a:** the agreement test of the `BotBoard` constants against `RulesConfig.DEFAULT`, the plan with
   **uniform** draws, the deterministic re-plan, the retry rule, `chooseShot` returning a random
-  available cell, and the **import-scan test** of ADR 0003 (it does not exist yet, for the bot or
-  for `rules/**`). `TournamentBot` is then playable, and `MatchRunner` switches player 1 to it.
-- **7b:** the density with hunt, then target, as two PRs.
+  available cell. `TournamentBot` is then playable, and `MatchRunner` switches player 1 to it.
+- **7b:** the density with hunt, then target, as two PRs. 7b-1 (hunt) holds `BotBoard`,
+  `ShotKnowledge`, `DensityMap`, `ShotChooser` and the **import-scan test** of ADR 0003 for `bot/**`
+  and `rules/**`, so the isolation is enforced from the first bot file on. A `SUNK` result whose ship
+  is missing, off the board, without the shot cell or already known counts as a hit only.
 - **7c:** the measurement harness, then the placement weights behind constants.
 
 ## Measuring the soft weights
