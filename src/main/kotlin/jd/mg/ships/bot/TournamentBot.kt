@@ -17,14 +17,11 @@ import kotlin.random.Random
  *   never asks in that order.
  * - It never throws, does no I/O, starts no threads and keeps no static state (spec 7).
  *
- * It has a public no-argument constructor (spec 7). The constructors with a [Random] and with a board are for tests;
- * the board has the constants of ADR 0002 unless a test gives another one.
+ * Its only constructor has the parameter [random] with a default, so there is a public no-argument constructor
+ * (spec 7). The board has the constants of ADR 0002.
  */
-class TournamentBot internal constructor(private val board: BotBoard, private val random: Random) : Bot {
-    constructor() : this(BotBoard(), Random.Default)
-
-    constructor(random: Random) : this(BotBoard(), random)
-
+class TournamentBot(private val random: Random = Random.Default) : Bot {
+    private val board = BotBoard()
     private val planner = PlacementPlanner(board, random)
     private var fleet: List<Int>? = null
     private var chooser: ShotChooser? = null
