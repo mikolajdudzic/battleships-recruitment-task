@@ -33,12 +33,12 @@
 5. Baseline bot (feat/baseline-bot, approx. 80): RandomBot, random placement using validatePlacement, planned for the whole fleet so a dense board cannot dead-end it. Shooting is purely random (decided by the owner): it ignores every result and never hunts after a hit.
 6. CLI (feat/cli-app, approx. 80): ./gradlew run plays one match, writes the log, ends with exitProcess. `MatchRunner` holds everything that can be tested (bots, clock, random, directory and streams are injected); `main` is one line.
 7. Tournament bot (in parallel from step 0; class name jd.mg.ships.bot.TournamentBot, public no-arg constructor):
-   - 7a placement (approx. 150): backtracking with a fallback layout, constants matching ADR 0002, test that the constants match RulesConfig.DEFAULT.
-   - 7b shooting (approx. 250, split into two PRs): hunt/target with probability density, deductions from §5 only along edges; review by principal-reviewer before implementation.
-   - 7c simulation: many seeds, move correctness, time below 50 ms, win percentage (branch test/bot-simulation).
+   - 7a placement (approx. 150, ADR 0006): backtracking with uniform draws, a deterministic re-plan from `ownFleet` instead of a fixed layout, retry handling, board constants matching ADR 0002 (test that the constants match RulesConfig.DEFAULT), the import-scan test of ADR 0003, and `chooseShot` returning a random available cell so `TournamentBot` is playable and `MatchRunner` switches player 1 to it.
+   - 7b shooting (approx. 250, two PRs: the density with hunt, then target; ADR 0006): hunt/target with probability density, deductions from §5 only along edges; design reviewed by principal-reviewer (done for ADR 0006).
+   - 7c simulation (ADR 0006): many seeds, move correctness, time below 50 ms, win percentage, and the measurement of the soft placement weights against our own density shooter (mean shots on at least 1000 paired seeds; a weight stays only if it wins by more than two standard errors). The measurement harness is test code (branch `test/bot-simulation`); the weights are production code behind constants in a separate PR (branch `feat/bot-placement-weights`), after the harness.
 8. Closing: README (full bot class name and files to copy, including Bot.kt at its current path), AI_USAGE.md, sample log in the root, ./gradlew check, final review by principal-reviewer.
 
-Order: 0 → 1a → 1b → 2 → {3, 4a, 5} → 4b → 6 → 8. Step 7 runs in parallel, ready before 6 and 8.
+Order: 0 → 1a → 1b → 2 → {3, 4a, 5} → 4b → 6 are merged; next 7a → 7b → 7c, then 8.
 
 ## Delivery
 - PR 1: this plan, from branch `docs/implementation-plan`.
@@ -68,6 +68,7 @@ Order: 0 → 1a → 1b → 2 → {3, 4a, 5} → 4b → 6 → 8. Step 7 runs in p
 | D13 | Functions internal in the skeleton, because the tests call them | approved |
 | D14 | Commits of tests on feat/* have type feat: | approved |
 | D15 | The log parser and validator are test code, not part of the delivered program (the task asks for no validator) | approved |
+| D16 | Strategy of the tournament bot: soft placement preferences from the owner's source page, hunt/target with a probability density for shooting (ADR 0006) | pending approval |
 
 ## Changes
 
@@ -90,3 +91,4 @@ Each entry: date, what changed, why.
 - 2026-12-02: after the owner's review of PR 26 ("in business logic validation is unnecessary, only in tests"): the log parser and validator move from `src/main` to `src/test` (D15), and `GameLogSimulationTest` validates the logs of seeded random games, with and without forfeits, so the validator checks the engine and the writer instead of being unused code. The checks of spec 8.1 are unchanged.
 - 2026-12-02: step 5 (baseline bot): the owner chose a purely random shooting strategy, so `RandomBot` picks a random available position and ignores `onShotResult`. Placement plans the whole remaining fleet at random (up to 100 tries) before returning one ship, because a greedy random fleet can dead-end (spec 3). D10 (class names) is still pending approval.
 - 2026-12-02: step 6 (CLI): `MatchRunner` takes both bots as `Bot` parameters, so tests inject scripted, throwing and hanging bots and step 7 swaps `RandomBot` for `TournamentBot` in one place (player 1 is `RandomBot` until then). Exit codes: 0 for every played match, 1 when the log file already exists (D8), 2 for any other `IOException` while writing the log (a missing directory, a full disk); a write that fails half way can leave a partial file, and the next run then exits with 1. The path of the written log is printed on stdout, errors go to stderr. The guards are closed in a `finally` and `main` ends with `exitProcess`, so an abandoned bot call cannot keep the JVM alive (ADR 0005).
+- 2026-12-02: step 7 design: the owner chose the page "How to Win at Battleship" (instructables.com) as the source of the strategy. It is advice for play against humans and has no shooting algorithm, so ADR 0006 takes its placement tips as soft weights (vertical, off the columns 1, 5, 10, grouped without a shared edge, empty space) and its "shoot the middle of the gap" as motivation for a probability density with hunt and target. principal-reviewer judged the design (go with changes): the fixed fallback layout is replaced by a deterministic re-plan from `ownFleet`; the weights are measured against our own density shooter, because they cannot show against `RandomBot`; the hunt prior is dropped; retry rules, per-size counts in the density, a non-square `BotBoard`, one neighbour function and a soundness property test are required; 7a gets the import-scan test and uniform draws, the weights come in 7c. D16 added, pending approval.

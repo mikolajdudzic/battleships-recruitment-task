@@ -120,9 +120,12 @@ does not. `(5,3)` is the bottom-right cell; `(3,5)` is off the board.
   nothing and the same player is asked again (see section 6).
 - **Invariant for the bot:** because the board is dense, a bot that places greedily can
   dead-end (no valid placement is left for a remaining size). Before returning a ship, the
-  bot must hold a complete valid fleet that contains every ship accepted so far. It gets
-  there by a bounded search with a deterministic fallback layout. The method (randomised
-  backtracking, retry of the whole fleet) is a design decision.
+  bot must hold a complete valid fleet that contains every ship accepted so far, as long as
+  `ownFleet` follows the bot's own plan or a completion exists. It gets
+  there by a bounded search; when that search fails or has to start again from a given
+  `ownFleet`, by a deterministic search from `ownFleet`. A fixed layout is not enough: it
+  holds only for one fleet and an empty `ownFleet`. The method (randomised backtracking, then
+  the deterministic search; ADR 0006) is a design decision.
 
 ## 4. Game flow
 
