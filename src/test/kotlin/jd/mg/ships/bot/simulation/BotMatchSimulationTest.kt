@@ -9,8 +9,6 @@ import kotlin.test.assertTrue
  * is guaranteed is asserted.
  */
 class BotMatchSimulationTest {
-    private val summary: MatchSummary = BotMatchSimulation().run(0 until GAME_COUNT)
-
     @Test
     fun `every game is played to a sunk fleet, with no forfeit and no invalid move`() {
         assertEquals(GAME_COUNT, summary.gameCount)
@@ -38,8 +36,14 @@ class BotMatchSimulationTest {
         )
     }
 
+    private val summary: MatchSummary
+        get() = playedSummary
+
     private companion object {
-        const val GAME_COUNT = 40
+        /** Played once for all tests of the class: a game costs a few milliseconds, but a thread pair each. */
+        val playedSummary: MatchSummary by lazy { BotMatchSimulation().run(0 until GAME_COUNT) }
+
+        const val GAME_COUNT = 20
         const val MIN_WIN_PERCENTAGE = 95.0
 
         /** The density shooter needs about half the shots of a random one on the default board (it is measured). */

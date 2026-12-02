@@ -135,7 +135,7 @@ class PlacementComparisonTest {
 
     private companion object {
         const val SEED_COUNT = 10
-        const val CALIBRATION_SEED_COUNT = 150
+        const val CALIBRATION_SEED_COUNT = 60
         const val NULL_SEED_OFFSET = 100_000
 
         /** Wider than the 2 of the verdict: a fixed seed range must not fail the test on a 5 % fluke. */

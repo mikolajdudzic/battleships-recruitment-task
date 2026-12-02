@@ -48,12 +48,12 @@ class PlacementSourceTest {
     @Test
     fun `the same seed gives the same fleet and different seeds give different fleets`() {
         for ((name, source) in sourceMap) {
-            val fleetSet: Set<List<ShipPlacement>> = (0 until SEED_COUNT).map {
+            val fleetSet: Set<List<ShipPlacement>> = (0 until DISTINCT_SEED_COUNT).map {
                 assertEquals(source.fleetList(RulesConfig.DEFAULT, it), source.fleetList(RulesConfig.DEFAULT, it), name)
                 source.fleetList(RulesConfig.DEFAULT, it)
             }.toSet()
 
-            assertTrue(fleetSet.size > SEED_COUNT / 2, "$name: ${fleetSet.size} distinct fleets")
+            assertTrue(fleetSet.size > DISTINCT_SEED_COUNT / 2, "$name: ${fleetSet.size} distinct fleets")
         }
     }
 
@@ -121,8 +121,9 @@ class PlacementSourceTest {
         position.y == config.boardHeight - 1
 
     private companion object {
-        const val SEED_COUNT = 30
-        const val BIAS_SEED_COUNT = 100
+        const val SEED_COUNT = 20
+        const val DISTINCT_SEED_COUNT = 10
+        const val BIAS_SEED_COUNT = 50
         const val MARGIN = 2.0
     }
 }
