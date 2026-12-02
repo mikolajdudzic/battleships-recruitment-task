@@ -9,6 +9,7 @@ import jd.mg.ships.tournament.api.Position
 import jd.mg.ships.tournament.api.ShipPlacement
 import jd.mg.ships.tournament.api.Shot
 import jd.mg.ships.tournament.api.ShotResult
+import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -219,6 +220,234 @@ class ShotChooserTest {
         chooser.record(Shot(Position(3, 0), ShotResult.SUNK, odd))
 
         assertTrue(chooser.choose(available) in available)
+    }
+
+    /** The cells chosen after [hitList] were hit and [missList] missed, over every seed, on [board]. */
+    private fun targetAnswerSet(
+        board: BotBoard,
+        fleet: List<Int>,
+        hitList: List<Position>,
+        missList: List<Position>,
+    ): Set<Position> = (0 until SEED_COUNT).map { seed ->
+        val chooser: ShotChooser = chooser(board, fleet, seed)
+
+        hitList.forEach { chooser.record(Shot(it, ShotResult.HIT)) }
+        missList.forEach { chooser.record(Shot(it, ShotResult.MISS)) }
+        chooser.choose(board.allPositionList() - hitList.toSet() - missList.toSet())
+    }.toSet()
+
+    @Test
+    fun `target mode after one hit in a gap shoots a neighbour of the hit, each of them sometimes`() {
+        // 7 x 1, one ship of size 2: placements 2-3 and 3-4 cover the hit at 3; hunt would shoot a far cell.
+        val answerSet: Set<Position> = targetAnswerSet(strip, listOf(2), listOf(Position(3, 0)), emptyList())
+
+        assertEquals(setOf(Position(2, 0), Position(4, 0)), answerSet)
+    }
+
+    @Test
+    fun `target mode after one hit on an open board shoots one of the four neighbours`() {
+        val board = BotBoard()
+        val hit = Position(5, 5)
+        val neighbourSet: Set<Position> = board.edgeNeighbourList(hit).toSet()
+
+        assertEquals(neighbourSet, targetAnswerSet(board, listOf(3), listOf(hit), emptyList()))
+    }
+
+    @Test
+    fun `target mode after two hits in a row continues the axis`() {
+        val board = BotBoard()
+        val hitList: List<Position> = listOf(Position(4, 5), Position(5, 5))
+
+        assertEquals(setOf(Position(3, 5), Position(6, 5)), targetAnswerSet(board, listOf(3), hitList, emptyList()))
+    }
+
+    @Test
+    fun `target mode after two vertical hits continues the axis`() {
+        val board = BotBoard()
+        val hitList: List<Position> = listOf(Position(2, 6), Position(2, 7))
+
+        assertEquals(setOf(Position(2, 5), Position(2, 8)), targetAnswerSet(board, listOf(3), hitList, emptyList()))
+    }
+
+    @Test
+    fun `target mode with a miss beside the hit shoots the other side`() {
+        val answerSet: Set<Position> = targetAnswerSet(
+            strip,
+            listOf(2),
+            listOf(Position(2, 0)),
+            listOf(Position(3, 0)),
+        )
+
+        assertEquals(setOf(Position(1, 0)), answerSet)
+    }
+
+    @Test
+    fun `target mode with a hit at the edge shoots the only neighbour on the board`() {
+        assertEquals(setOf(Position(1, 0)), targetAnswerSet(strip, listOf(2), listOf(Position(0, 0)), emptyList()))
+    }
+
+    @Test
+    fun `target mode with a hit in a corner shoots one of the two neighbours`() {
+        val board = BotBoard(width = 10, height = 10)
+        val answerSet: Set<Position> = targetAnswerSet(board, listOf(2), listOf(Position(9, 9)), emptyList())
+
+        assertEquals(setOf(Position(8, 9), Position(9, 8)), answerSet)
+    }
+
+    @Test
+    fun `target mode goes back to hunt once the ship is sunk`() {
+        val board = BotBoard(width = 9, height = 1)
+        val sunk = ShipPlacement(2, Position(0, 0), Direction.HORIZONTAL)
+        val available: List<Position> = board.allPositionList() - setOf(Position(0, 0), Position(1, 0))
+
+        for (seed in 0 until SEED_COUNT) {
+            val chooser: ShotChooser = chooser(board, listOf(2, 3), seed)
+
+            chooser.record(Shot(Position(0, 0), ShotResult.HIT))
+            chooser.record(Shot(Position(1, 0), ShotResult.SUNK, sunk))
+
+            // Cells 0-2 are blocked; the placements 3-5, 4-6, 5-7 and 6-8 give the density 1, 2, 3, 3, 2, 1.
+            assertTrue(chooser.choose(available) in listOf(Position(5, 0), Position(6, 0)), "seed $seed")
+        }
+    }
+
+    @Test
+    fun `after a sunk ship a new hit elsewhere is the next target`() {
+        val board = BotBoard(width = 9, height = 1)
+        val sunk = ShipPlacement(2, Position(0, 0), Direction.HORIZONTAL)
+
+        for (seed in 0 until SEED_COUNT) {
+            val chooser: ShotChooser = chooser(board, listOf(2, 2), seed)
+
+            chooser.record(Shot(Position(0, 0), ShotResult.HIT))
+            chooser.record(Shot(Position(1, 0), ShotResult.SUNK, sunk))
+            chooser.record(Shot(Position(5, 0), ShotResult.HIT))
+
+            val available: List<Position> =
+                board.allPositionList() - setOf(Position(0, 0), Position(1, 0), Position(5, 0))
+
+            assertTrue(chooser.choose(available) in listOf(Position(4, 0), Position(6, 0)), "seed $seed")
+        }
+    }
+
+    @Test
+    fun `a hit that is still unsunk keeps the target after another ship was sunk`() {
+        val board = BotBoard(width = 12, height = 1)
+        val sunk = ShipPlacement(1, Position(0, 0), Direction.HORIZONTAL)
+
+        for (seed in 0 until SEED_COUNT) {
+            val chooser: ShotChooser = chooser(board, listOf(1, 3), seed)
+
+            chooser.record(Shot(Position(5, 0), ShotResult.HIT))
+            chooser.record(Shot(Position(0, 0), ShotResult.SUNK, sunk))
+
+            val available: List<Position> = board.allPositionList() - setOf(Position(0, 0), Position(5, 0))
+
+            assertTrue(chooser.choose(available) in listOf(Position(4, 0), Position(6, 0)), "seed $seed")
+        }
+    }
+
+    @Test
+    fun `a retry in target mode does not repeat the rejected answer`() {
+        val board = BotBoard(width = 7, height = 1)
+
+        for (seed in 0 until SEED_COUNT) {
+            val chooser: ShotChooser = chooser(board, listOf(3), seed)
+
+            chooser.record(Shot(Position(3, 0), ShotResult.HIT))
+
+            val available: List<Position> = board.allPositionList() - Position(3, 0)
+            val first: Position = chooser.choose(available)
+            val retry: Position = chooser.choose(available)
+
+            assertNotEquals(first, retry, "seed $seed")
+            assertTrue(retry in available, "seed $seed")
+        }
+    }
+
+    @Test
+    fun `an inconsistent state, where no placement covers the hit, falls back to the hunt density`() {
+        val board = BotBoard(width = 6, height = 1)
+        // The hit at 0 has a miss at 1: no ship covers it. Hunt density of the rest: 0, 0, 1, 2, 2, 1.
+        val answerSet: Set<Position> =
+            targetAnswerSet(board, listOf(2), listOf(Position(0, 0)), listOf(Position(1, 0)))
+
+        assertEquals(setOf(Position(3, 0), Position(4, 0)), answerSet)
+    }
+
+    @Test
+    fun `a hit whose placements have no available cell falls back to the hunt density`() {
+        val board = BotBoard(width = 5, height = 1)
+        // Only a ship of size 1 at the hit would cover it, but then it would have been reported as sunk. Hunt density
+        // of the available cells: 1 at the cells 0 and 4 (the cells 1 and 3 touch the hit).
+        val answerSet: Set<Position> = targetAnswerSet(board, listOf(1), listOf(Position(2, 0)), emptyList())
+
+        assertEquals(setOf(Position(0, 0), Position(4, 0)), answerSet)
+    }
+
+    @Test
+    fun `target mode answers stay available whatever hits and misses are reported`() {
+        val board = BotBoard()
+        val fleet: List<Int> = listOf(5, 4, 4, 3, 3, 3, 2, 2, 2, 2)
+
+        for (seed in 0 until SEED_COUNT) {
+            val random = Random(seed)
+            val chooser = ShotChooser(board, fleet, random)
+            var available: List<Position> = board.allPositionList()
+
+            while (available.isNotEmpty()) {
+                val shot: Position = chooser.choose(available)
+
+                assertTrue(shot in available, "$shot not available, seed $seed")
+                chooser.record(Shot(shot, if (random.nextInt(2) == 0) ShotResult.HIT else ShotResult.MISS))
+                available = available - shot
+            }
+        }
+    }
+
+    @Test
+    fun `in whole games an answer in target mode lies in line with an unsunk hit, within reach of the longest ship`() {
+        val config: RulesConfig = RulesConfig.DEFAULT
+
+        for (seed in 0 until GAME_COUNT) {
+            assertTargetAnswersInLine(config, seed)
+        }
+    }
+
+    /** Plays one game; while a hit is unsunk, each answer shares a row or column with a hit, within reach of a ship. */
+    private fun assertTargetAnswersInLine(config: RulesConfig, seed: Int) {
+        val bot = RandomBot(config, Random(seed))
+        val placement = FleetPlacement(config)
+
+        repeat(config.fleet.size) { placement.place(bot.placeShip(placement.accepted, placement.remainingShipSizes)) }
+
+        val target = TargetBoard(config, placement.accepted)
+        val board = BotBoard(config.boardWidth, config.boardHeight)
+        val chooser = ShotChooser(board, config.fleet, Random(seed))
+        var knowledge = ShotKnowledge(board, config.fleet)
+
+        while (!target.isFleetSunk) {
+            val position: Position = chooser.choose(target.unshotPositionList())
+
+            if (knowledge.unsunkHitSet.isNotEmpty()) {
+                assertTrue(
+                    knowledge.unsunkHitSet.any { inReach(it, position, config.fleet.max()) },
+                    "$position is out of reach of ${knowledge.unsunkHitSet}, seed $seed",
+                )
+            }
+
+            val shot: Shot = target.shoot(position)
+
+            chooser.record(shot)
+            knowledge = knowledge.after(shot)
+        }
+    }
+
+    private fun inReach(hit: Position, cell: Position, maxSize: Int): Boolean {
+        val sameRow: Boolean = hit.y == cell.y && abs(hit.x - cell.x) < maxSize
+        val sameColumn: Boolean = hit.x == cell.x && abs(hit.y - cell.y) < maxSize
+
+        return sameRow || sameColumn
     }
 
     /** Plays one game and returns the longest time of one `choose` call, in nanoseconds. */
