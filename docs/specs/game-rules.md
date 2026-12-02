@@ -221,7 +221,8 @@ A *move* is one answer to `placeShip` or `chooseShot`.
   resolved: it is logged (`shot` / `enemy-shot`) and counted in `total-shots` /
   `enemy-total-shots` first, and then the shooter loses.
 - The engine never trusts the bot: every move is validated, every exception caught, every
-  call guarded. The program finishes and exits after writing the log, even if an abandoned
+  call guarded. **[Interpretation]** Constructing the bot is not a guarded call: a bot whose
+  constructor throws or hangs is not handled by the engine (our own bots are built by the CLI). The program finishes and exits after writing the log, even if an abandoned
   bot call is still running.
 - The engine passes the bot fresh read-only copies of its lists, in a deterministic order
   (sizes as in the configuration, positions row by row: `y` in the outer loop, `x` in the
