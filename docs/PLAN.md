@@ -58,7 +58,7 @@ Order: 0 → 1a → 1b → 2 → {3, 4a, 5} → 4b → 6 → 8. Step 7 runs in p
 | D3 | remainingShipSizes in the order from configuration, spec fix | pending approval |
 | D4 | Timeout and exception in onShotResult after the winning shot do not change the result | approved |
 | D5 | boardWidth and boardHeight instead of boardSize | approved |
-| D6 | Timeout model: injected `kotlin.time.TimeSource`, measurement on a worker thread, hard deadline, daemon thread, exitProcess (ADR 0005) | pending approval |
+| D6 | Timeout model: injected `kotlin.time.TimeSource`, measurement on a worker thread, hard deadline, daemon thread, exitProcess (ADR 0005) | approved |
 | D7 | Log with timestamps at the moment of the event, written once at the end, file name from the instant of the first line | pending approval |
 | D8 | Exit code 0 for every played match; on log name collision an error and exit code 1 | pending approval |
 | D9 | No kotest; property tests as seeded loops | approved |
@@ -83,3 +83,4 @@ Each entry: date, what changed, why.
 - 2026-12-02: step 3 green step: ADR 0005 tracks a still-running abandoned call with a volatile flag set by the worker around the bot call, not with `Future.isDone` (a cancelled `Future` is done at once while its bot call runs on). The decision itself is unchanged.
 - 2026-12-02: step 3 after the owner's review of PR 22: `GuardedBot` is `AutoCloseable` (`close()` ends the worker with `shutdownNow()`; the idle time-out stays as a safety net), and one generic `BotCall<A>` replaces the three call classes (the only generic of the project; CODE_STYLE and ADR 0005 amended).
 - 2026-12-02: the generic `BotCall<A>` of the previous entry is withdrawn after the owner's second look at PR 22: it cost readability. `GuardedBot` has three small call classes again (`ShipCall`, `ShotCall`, `ReportCall`), repeating a few lines as CODE_STYLE prefers; `close()` stays. CODE_STYLE has no generic exception.
+- 2026-12-02: D6 approved by the owner; ADR 0005 is Accepted. The bot guard is merged (PR 22), with `close()` and three call classes as described in the entries above.
