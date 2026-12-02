@@ -5,8 +5,10 @@ import jd.mg.ships.tournament.api.Shot
 import kotlin.random.Random
 
 /**
- * Chooses the shots of the tournament bot (ADR 0006, hunt): the available cell of the highest density, ties broken at
- * random. A call is a retry when the last answer is still available (spec 7); then every answer rejected in this turn
+ * Chooses the shots of the tournament bot (ADR 0006, hunt and target): the available cell of the highest density, ties
+ * broken at random. While a hit is unsunk the density counts only the placements that cover an unsunk hit (target);
+ * when it gives no available cell a positive count (an inconsistent state), the density of all placements is used
+ * (hunt). A call is a retry when the last answer is still available (spec 7); then every answer rejected in this turn
  * is excluded and a random remaining cell is returned. Never throws.
  */
 internal class ShotChooser(board: BotBoard, fleet: List<Int>, private val random: Random) {
@@ -23,7 +25,7 @@ internal class ShotChooser(board: BotBoard, fleet: List<Int>, private val random
 
         val answer: Position = when {
             availablePositions.isEmpty() -> Position(0, 0)
-            rejectedSet.isEmpty() -> hunt(availablePositions)
+            rejectedSet.isEmpty() -> shoot(availablePositions)
             else -> retry(availablePositions)
         }
 
@@ -36,9 +38,18 @@ internal class ShotChooser(board: BotBoard, fleet: List<Int>, private val random
         knowledge = knowledge.after(shot)
     }
 
-    /** A cell of the highest density among [availablePositions], a random one of them on a tie. */
-    private fun hunt(availablePositions: List<Position>): Position {
-        val countMap: Map<Position, Int> = density.countMap(knowledge)
+    /** The target density if it favours an available cell, else the hunt density; see [highest]. */
+    private fun shoot(availablePositions: List<Position>): Position {
+        val targetMap: Map<Position, Int> =
+            if (knowledge.unsunkHitSet.isEmpty()) emptyMap() else density.targetCountMap(knowledge)
+        val countMap: Map<Position, Int> =
+            if (availablePositions.any { (targetMap[it] ?: 0) > 0 }) targetMap else density.countMap(knowledge)
+
+        return highest(countMap, availablePositions)
+    }
+
+    /** A cell of the highest count among [availablePositions], a random one of them on a tie. */
+    private fun highest(countMap: Map<Position, Int>, availablePositions: List<Position>): Position {
         val best: Int = availablePositions.maxOf { countMap[it] ?: 0 }
         val bestList: List<Position> = availablePositions.filter { (countMap[it] ?: 0) == best }
 

@@ -179,4 +179,122 @@ class DensityMapTest {
         assertTrue(density.isPossible(horizontal(2, 2), knowledge))
         assertFalse(density.isPossible(horizontal(2, 3), knowledge))
     }
+
+    private fun targetMap(knowledge: ShotKnowledge): Map<Position, Int> = DensityMap().targetCountMap(knowledge)
+
+    @Test
+    fun `target density without an unsunk hit is empty`() {
+        val board = BotBoard(width = 5, height = 1)
+
+        assertEquals(emptyMap(), targetMap(ShotKnowledge(board, listOf(2))))
+        assertEquals(
+            emptyMap(),
+            targetMap(ShotKnowledge(board, listOf(2)).after(Shot(Position(2, 0), ShotResult.MISS))),
+        )
+    }
+
+    @Test
+    fun `target density counts only the placements that cover the hit`() {
+        val board = BotBoard(width = 8, height = 1)
+        val knowledge: ShotKnowledge = ShotKnowledge(board, listOf(3)).after(Shot(Position(0, 0), ShotResult.HIT))
+
+        // Hunt would count 1, 1, 2, 2, 3, 3, 2, 1; only the placement 0-2 covers the hit.
+        assertEquals(rowMap(1, 1, 1), targetMap(knowledge))
+    }
+
+    @Test
+    fun `target density of a hit in the middle of a gap is highest at the hit and falls off on both sides`() {
+        val board = BotBoard(width = 6, height = 1)
+        val knowledge: ShotKnowledge = ShotKnowledge(board, listOf(2, 3)).after(Shot(Position(2, 0), ShotResult.HIT))
+
+        // size 2: placements 1-2, 2-3; size 3: placements 0-2, 1-3, 2-4.
+        assertEquals(rowMap(1, 3, 5, 3, 1), targetMap(knowledge))
+    }
+
+    @Test
+    fun `target density keeps the weight of ships of one size`() {
+        val board = BotBoard(width = 5, height = 1)
+        val knowledge: ShotKnowledge = ShotKnowledge(board, listOf(2, 2)).after(Shot(Position(0, 0), ShotResult.HIT))
+
+        assertEquals(rowMap(2, 2), targetMap(knowledge))
+    }
+
+    @Test
+    fun `target density of two adjacent hits leaves out the placements far from them`() {
+        val board = BotBoard(width = 9, height = 1)
+        val knowledge: ShotKnowledge = ShotKnowledge(board, listOf(3))
+            .after(Shot(Position(3, 0), ShotResult.HIT))
+            .after(Shot(Position(4, 0), ShotResult.HIT))
+
+        // Hunt also counts the placement 6-8, which touches no hit.
+        assertEquals(rowMap(0, 0, 1, 2, 2, 1), targetMap(knowledge))
+    }
+
+    @Test
+    fun `target density of two hits with a gap between them counts the placements that cover one of them`() {
+        val board = BotBoard(width = 7, height = 1)
+        val knowledge: ShotKnowledge = ShotKnowledge(board, listOf(3))
+            .after(Shot(Position(1, 0), ShotResult.HIT))
+            .after(Shot(Position(3, 0), ShotResult.HIT))
+
+        // 1-3 covers both; 3-5 covers one and touches the other by no edge; 0-2 and 2-4 touch an uncovered hit.
+        assertEquals(rowMap(0, 1, 1, 2, 1, 1), targetMap(knowledge))
+    }
+
+    @Test
+    fun `target density of a hit beside a miss has only the placements on the other side`() {
+        val board = BotBoard(width = 7, height = 1)
+        val knowledge: ShotKnowledge = ShotKnowledge(board, listOf(2))
+            .after(Shot(Position(2, 0), ShotResult.HIT))
+            .after(Shot(Position(3, 0), ShotResult.MISS))
+
+        assertEquals(rowMap(0, 1, 1), targetMap(knowledge))
+    }
+
+    @Test
+    fun `target density of a hit in a corner extends along both axes`() {
+        val board = BotBoard(width = 4, height = 3)
+        val knowledge: ShotKnowledge = ShotKnowledge(board, listOf(2)).after(Shot(Position(0, 0), ShotResult.HIT))
+        val expected: Map<Position, Int> = mapOf(Position(0, 0) to 2, Position(1, 0) to 1, Position(0, 1) to 1)
+
+        assertEquals(expected, targetMap(knowledge))
+    }
+
+    @Test
+    fun `target density leaves out the sunk ship and the neighbours of it, and follows the next unsunk hit`() {
+        val board = BotBoard(width = 9, height = 1)
+        val knowledge: ShotKnowledge = ShotKnowledge(board, listOf(2, 2))
+            .after(Shot(Position(0, 0), ShotResult.HIT))
+            .after(Shot(Position(1, 0), ShotResult.SUNK, horizontal(2, 0)))
+            .after(Shot(Position(5, 0), ShotResult.HIT))
+
+        // One ship of size 2 is left; the cells 0-2 are blocked; 4-5 and 5-6 cover the hit.
+        assertEquals(rowMap(0, 0, 0, 0, 1, 2, 1), targetMap(knowledge))
+    }
+
+    @Test
+    fun `target density is empty when no possible placement covers an unsunk hit`() {
+        val board = BotBoard(width = 6, height = 1)
+        val knowledge: ShotKnowledge = ShotKnowledge(board, listOf(2))
+            .after(Shot(Position(0, 0), ShotResult.HIT))
+            .after(Shot(Position(1, 0), ShotResult.MISS))
+
+        // The only placement through the hit covers a miss, yet hunt still counts 2-3, 3-4 and 4-5.
+        assertEquals(emptyMap(), targetMap(knowledge))
+        assertEquals(rowMap(0, 0, 1, 2, 2, 1), densityMap(knowledge))
+    }
+
+    @Test
+    fun `target density is a subset of hunt density, counted from the same placements`() {
+        val board = BotBoard(width = 6, height = 4)
+        val knowledge: ShotKnowledge = ShotKnowledge(board, listOf(3, 2, 2))
+            .after(Shot(Position(2, 1), ShotResult.HIT))
+            .after(Shot(Position(3, 1), ShotResult.HIT))
+            .after(Shot(Position(0, 3), ShotResult.MISS))
+        val hunt: Map<Position, Int> = densityMap(knowledge)
+        val target: Map<Position, Int> = targetMap(knowledge)
+
+        assertTrue(target.isNotEmpty())
+        assertTrue(target.all { (cell, count) -> count <= (hunt[cell] ?: 0) })
+    }
 }
