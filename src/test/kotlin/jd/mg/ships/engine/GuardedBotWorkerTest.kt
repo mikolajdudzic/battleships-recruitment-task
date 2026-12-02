@@ -9,6 +9,7 @@ import kotlin.time.TestTimeSource
 
 /** ADR 0005: every bot call runs on a daemon worker thread, one call at a time. */
 class GuardedBotWorkerTest {
+    private val workerEndWaitMillis = 5000L
     private val limit = RulesConfig.DEFAULT.moveTimeLimit
 
     @Test
@@ -30,6 +31,19 @@ class GuardedBotWorkerTest {
         guard.callAll()
 
         assertTrue(bot.threadList.all { it.isDaemon })
+    }
+
+    @Test
+    fun `close ends the worker thread`() {
+        val bot = ProbeBot()
+        val guard = GuardedBot(bot, limit, TestTimeSource())
+        guard.callAll()
+        val worker: Thread = bot.threadList.first()
+
+        guard.close()
+        worker.join(workerEndWaitMillis)
+
+        assertFalse(worker.isAlive, "the worker thread must end after close")
     }
 
     @Test
