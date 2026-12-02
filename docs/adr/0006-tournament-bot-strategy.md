@@ -100,8 +100,10 @@ Hunt/target with a probability density. It is a standard technique; the page onl
 ### Structure and delivery
 
 All in `jd.mg.ships.bot`, depending only on `tournament.api` and the stdlib: `TournamentBot` (the
-`Bot`, public no-argument constructor), `BotBoard` (width and height as constructor parameters
-that default to the constants of ADR 0002, so tests can use a 6 x 4 board; **one** neighbour
+`Bot`, one constructor `TournamentBot(random: Random = Random.Default)`, so a public no-argument
+constructor exists and none exists only for tests), `BotBoard` (width and height as constructor
+parameters that default to the constants of ADR 0002; `TournamentBot` always uses the defaults, the
+planner and the shooter take a board so tests can use a 6 x 4 one; **one** neighbour
 function, used by the planner and the density, so a rule change is one edit), `PlacementPlanner`,
 `ShotKnowledge`, `DensityMap` and `ShotChooser` (hunt, target and the retry rule of shooting). The class
 name `jd.mg.ships.bot.TournamentBot` is D10.
