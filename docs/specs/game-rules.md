@@ -308,6 +308,9 @@ res        = "miss" | "hit" | "sunk ship-size=" n
 
 ### 8.1 What a log validator checks
 
+The validator is test code (decision D15): it is not part of the delivered program, and the tests use it
+to check the log of every simulated game.
+
 1. Line order: `place-ship` lines, then `shot` / `enemy-shot` lines, then exactly one
    `game-over`, then `enemy-ship` lines. Time stamps do not decrease.
 2. Each fleet is valid by 3.2, ship by ship. Unless the game was forfeited during
@@ -321,6 +324,37 @@ res        = "miss" | "hit" | "sunk ship-size=" n
 5. If the replay sinks a whole fleet, the result agrees with it (player 1's fleet sunk:
    `loss`; player 2's: `win`). Otherwise the game ended by a forfeit and either result is
    accepted.
+
+- **[Interpretation]** A text that breaks the grammar of section 8 is reported as one syntax
+  problem and nothing else is checked. A defect of the whole text (empty, no final line feed)
+  has no line number (the parser reports line 0, the validator no line).
+- **[Interpretation]** A line order problem is reported at the first line that cannot follow
+  the line before it; a log that does not end with `game-over` or `enemy-ship` lines (no
+  `game-over`) is a problem of the whole file. With the line order broken, only the order and
+  the time stamps are checked.
+- **[Interpretation]** A ship that is invalid by 3.2, including a size that is not still to be
+  placed (e.g. a third ship of size 2 in a fleet with two), is an invalid placement and is not
+  accepted into its fleet. Fleets are complete when every configured ship is accepted.
+- **[Interpretation]** Time stamps are compared as times of day: they carry no date, so a log
+  that crosses midnight is reported as a decreasing time stamp at the first line after midnight.
+- **[Interpretation]** A log was forfeited during placement when at least one accepted fleet is
+  incomplete and there are no shot lines. Then when player 1's fleet is incomplete the result
+  is `loss` and an `enemy-ship` line is a fleet mismatch (reported at the first one); when only
+  player 2's fleet is incomplete the result is `win`. A log with no `place-ship` line and result
+  `loss` is valid. Complete fleets with no shot lines accept either result (a forfeit before
+  the first shot).
+- **[Interpretation]** Outside a forfeit during placement (also when a fleet is incomplete but
+  there are shot lines), the `place-ship` lines and the `enemy-ship` lines are each compared
+  with the configured fleet as a multiset of sizes, invalid ships included; a difference is a
+  fleet mismatch of the whole file, and the result is judged from the replay.
+- **[Interpretation]** The replay shoots at the accepted fleets with the rules of the core.
+  The first shot may belong to either player; each later shot belongs to the opponent of the
+  shooter before it. The replayed result, not the logged one, drives the game on: a wrong
+  logged result is only a wrong shot result, and the winner is judged from the replay. An
+  off-board or repeated shot is not replayed, but it still counts as a shot line for point 4.
+  An incomplete accepted fleet is not a whole fleet: the logged results of shots at it are not
+  compared (the missing ship is already a fleet mismatch), and sinking its accepted ships does
+  not end the game.
 
 ## 9. Checklist of mistakes agents tend to make
 
