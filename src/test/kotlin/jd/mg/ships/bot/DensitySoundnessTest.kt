@@ -36,24 +36,27 @@ class DensitySoundnessTest {
     @Test
     fun `no unsunk ship is ever excluded, on every shot of every game`() {
         for (config in configList) {
-            val board = BotBoard(config.boardWidth, config.boardHeight)
-            val density = DensityMap()
-
             for (seed in 0 until SEED_COUNT) {
-                val fleet: List<ShipPlacement> = placedFleetList(config, seed)
-                val target = TargetBoard(config, fleet)
-                var knowledge = ShotKnowledge(board, config.fleet)
-                val order: List<Position> = board.allPositionList().shuffled(Random(seed))
-
-                for (position in order) {
-                    if (target.isFleetSunk) break
-
-                    val shot: Shot = target.shoot(position)
-
-                    knowledge = knowledge.after(shot)
-                    assertAllUnsunkShipsPossible(density, knowledge, fleet, "seed $seed, shot $shot, $config")
-                }
+                playGame(config, seed)
             }
+        }
+    }
+
+    private fun playGame(config: RulesConfig, seed: Int) {
+        val board = BotBoard(config.boardWidth, config.boardHeight)
+        val density = DensityMap()
+        val fleet: List<ShipPlacement> = placedFleetList(config, seed)
+        val target = TargetBoard(config, fleet)
+        var knowledge = ShotKnowledge(board, config.fleet)
+        val order: List<Position> = board.allPositionList().shuffled(Random(seed))
+
+        for (position in order) {
+            if (target.isFleetSunk) break
+
+            val shot: Shot = target.shoot(position)
+
+            knowledge = knowledge.after(shot)
+            assertAllUnsunkShipsPossible(density, knowledge, fleet, "seed $seed, shot $shot, $config")
         }
     }
 
