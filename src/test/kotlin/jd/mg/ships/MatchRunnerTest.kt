@@ -1,6 +1,7 @@
 package jd.mg.ships
 
 import jd.mg.ships.baseline.RandomBot
+import jd.mg.ships.bot.TournamentBot
 import jd.mg.ships.log.GameLogValidator
 import jd.mg.ships.log.LogFormat
 import jd.mg.ships.log.PLUS_TWO
@@ -38,7 +39,7 @@ class MatchRunnerTest {
         seed: Int = 1,
         target: Path = directory,
         rules: RulesConfig = config,
-        player1: Bot = RandomBot(rules, Random(seed)),
+        player1: Bot = TournamentBot(Random(seed)),
         player2: Bot = RandomBot(rules, Random(seed + 1)),
     ): MatchRunner = MatchRunner(
         directory = target,
@@ -85,7 +86,39 @@ class MatchRunnerTest {
 
             assertEquals(MatchRunner.EXIT_OK, exitCode, "seed $seed")
             assertEquals(emptyList(), GameLogValidator(config).validate(text), "seed $seed")
+            assertEquals(config.fleet.size, text.lines().count { " place-ship: " in it }, "seed $seed: ships placed")
+            assertTrue(" shot: " in text, "seed $seed: player 1 shot")
         }
+    }
+
+    @Test
+    fun `player 1 is the tournament bot and player 2 the random baseline when no bots are injected`() {
+        val otherDirectory: Path = Files.createDirectory(directory.resolve("explicit"))
+        val random = Random(SAME_SEED)
+        val explicit = MatchRunner(
+            directory = otherDirectory,
+            clock = SteppingClock(SAMPLE_START, STEP_MILLIS, PLUS_TWO),
+            random = random,
+            player1 = TournamentBot(random),
+            player2 = RandomBot(config, random),
+            out = PrintStream(out),
+            err = PrintStream(err),
+        )
+        val byDefault = MatchRunner(
+            directory = directory,
+            clock = SteppingClock(SAMPLE_START, STEP_MILLIS, PLUS_TWO),
+            random = Random(SAME_SEED),
+            out = PrintStream(out),
+            err = PrintStream(err),
+        )
+
+        explicit.run()
+        byDefault.run()
+
+        val expected: String = Files.readString(otherDirectory.resolve(expectedName))
+
+        assertTrue(" shot: " in expected, "the explicit match was played")
+        assertEquals(expected, Files.readString(directory.resolve(expectedName)))
     }
 
     @Test
@@ -183,6 +216,7 @@ class MatchRunnerTest {
 
     private companion object {
         const val SEED_COUNT = 20
+        const val SAME_SEED = 7
         const val STEP_MILLIS = 50L
         const val HANG_LIMIT_MILLIS = 50
         const val HANG_SLEEP_MILLIS = 60_000L
