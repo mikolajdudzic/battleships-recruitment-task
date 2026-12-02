@@ -1,6 +1,6 @@
 # ADR 0006: Strategy of the tournament bot
 
-- **Status:** Proposed (D16, pending approval)
+- **Status:** Accepted (decision D16 of the plan; reviewed by principal-reviewer, approved by the owner; the placement weights were measured in 7c-2 and none was kept, placement stays uniform)
 - **Date:** 2026-12-02
 
 ## Context
@@ -29,6 +29,10 @@ the invalid answer.
 ## Decision
 
 ### Placement
+
+**Outcome of 7c-2:** the weights below were measured (see "Measuring the soft weights"), none was
+adopted, and the bot draws its placements uniformly. The rest of this section is the design that
+was measured.
 
 The page's tips 1, 4, 5 and 6 are **soft weights** in the draw of candidates, never hard rules:
 the board is dense, and the invariant of spec 3.3 comes first. Tips 2 and 3 have no objective
@@ -117,7 +121,8 @@ name `jd.mg.ships.bot.TournamentBot` is D10.
   `ShotKnowledge`, `DensityMap`, `ShotChooser` and the **import-scan test** of ADR 0003 for `bot/**`
   and `rules/**`, so the isolation is enforced from the first bot file on. A `SUNK` result whose ship
   is missing, off the board, without the shot cell or already known counts as a hit only.
-- **7c:** the measurement harness, then the placement weights behind constants.
+- **7c:** the measurement harness (7c-1), then the measurement of the weights (7c-2); no weight was
+  kept, the placement stays uniform.
 
 ## Measuring the soft weights
 
@@ -181,8 +186,10 @@ shooter only. The measurement does not say which of the three columns causes it.
 
 ## Consequences
 
-- The placement weights have **no proven effect** against a bot opponent. 7c decides, by the rule
-  above, which stay.
+- The placement weights have **no proven effect** against a bot opponent. 7c-2 measured them by the
+  rule above: none stays, and the owner chose to keep the placement uniform, also against the one
+  measured gain (preferring the first, middle and last column, +3.48 shots against our own
+  density shooter).
 - Each call recounts the density: a few distinct sizes x 2 directions x 100 cells x at most 5
   cells, far below 50 ms; 7c checks the maximum over many seeds, also on a cold JVM.
 - Spec 3.3 is amended in the same PR: it no longer names a fixed fallback layout.
