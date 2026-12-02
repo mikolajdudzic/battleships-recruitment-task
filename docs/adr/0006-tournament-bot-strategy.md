@@ -126,12 +126,18 @@ are: the placement weights have **no effect** against it, and a density bot wins
 game against it whatever its weights. Neither shows anything. Instead:
 
 - the metric is the mean number of shots our own **density shooter** needs to sink the whole
-  fleet, on paired seeds (weighted placement and uniform placement on the same seeds);
-- at least 1000 paired seeds, fixed before measuring; a weight stays only if it lowers the mean
-  by more than two standard errors, otherwise it is set to neutral;
+  fleet, on paired seeds (weighted placement and uniform placement on the same seeds, the same
+  shooter seed on both sides). **Higher is better**: the fleet hides better;
+- at least 1000 paired seeds, fixed before measuring; a weight stays only if it **raises** the mean
+  by more than two standard errors (mean difference > 2 SE of the paired differences), otherwise
+  it is set to neutral. The harness is test code (`./gradlew simulation`, `-Pseeds=N`);
 - avoiding the first and last column probably **hurts** against a density shooter: edge cells
   have the lowest density, so avoiding them puts ships into the cells it checks first. Tip 1 is
   therefore the first one expected to fail the test.
+  The first measurement (1000 paired seeds, harness calibration) agrees: ships hugging the border
+  need 4.85 shots more than uniform ones (z 26), ships hugging the centre 2.4 fewer (z -13.8), and
+  uniform against uniform on other seeds shows no difference (z 0.2). Tip 1 therefore stays out
+  unless the weights PR measures otherwise.
 
 ## Rejected alternatives
 

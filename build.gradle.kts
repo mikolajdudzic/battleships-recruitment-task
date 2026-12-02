@@ -21,8 +21,29 @@ application {
     mainClass.set("jd.mg.ships.AppKt")
 }
 
+val simulationTag = "simulation"
+
 tasks.test {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        excludeTags(simulationTag)
+    }
+}
+
+// The opt-in measurements of the bot (tests tagged "simulation"): `./gradlew simulation [-Pseeds=2000]`.
+// They are slow, so `check` leaves them out; the tables of results are printed to the console.
+tasks.register<Test>("simulation") {
+    description = "Runs the opt-in simulations and measurements; -Pseeds=N sets the number of seeds (default 1000)."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform {
+        includeTags(simulationTag)
+    }
+    systemProperty("ships.simulation.seeds", providers.gradleProperty("seeds").getOrElse("1000"))
+    testLogging {
+        showStandardStreams = true
+    }
+    outputs.upToDateWhen { false }
 }
 
 detekt {
