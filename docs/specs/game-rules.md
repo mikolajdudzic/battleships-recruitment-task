@@ -302,6 +302,9 @@ res        = "miss" | "hit" | "sunk ship-size=" n
   only the ships accepted so far (`enemy-ship` may be empty) and there are no shot lines.
 - Time stamps come from the injected `Clock`. They must not decrease. Nothing else is
   required of them.
+- **[Interpretation]** The log is written once, after `game-over`, from lines stamped at the moment
+  of each event by the injected `Clock`; all `game-over` and `enemy-ship` lines carry the time of
+  the end of the game. A file of the same name that already exists is an error, never overwritten.
 
 ### 8.1 What a log validator checks
 
