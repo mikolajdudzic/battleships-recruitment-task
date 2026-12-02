@@ -107,10 +107,14 @@ class TournamentBotTest {
             val learnedFromOwn = TournamentBot(Random(seed))
             val learnedFromRemaining = TournamentBot(Random(seed))
 
+            val learnedFromBoth = TournamentBot(Random(seed))
+
             learnedFromOwn.placeShip(listOf(own), emptyList())
             learnedFromRemaining.placeShip(emptyList(), listOf(10))
+            // Fleet [1, 10]: the ship of size 1 adds 1 to every cell, so the order of the densities is the same.
+            learnedFromBoth.placeShip(listOf(ShipPlacement(1, Position(0, 0), Direction.HORIZONTAL)), listOf(10))
 
-            for (bot in listOf(learnedFromOwn, learnedFromRemaining)) {
+            for (bot in listOf(learnedFromOwn, learnedFromRemaining, learnedFromBoth)) {
                 bot.onShotResult(Shot(Position(5, 5), ShotResult.MISS))
 
                 val shot: Position = bot.chooseShot(available)
