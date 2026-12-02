@@ -45,30 +45,30 @@ internal class GuardedBot(
     private var botCallRunning: Boolean = false
 
     override fun chooseShip(ownFleet: List<ShipPlacement>, remainingShipSizes: List<Int>): ShipAnswer {
-        if (botCallRunning) return TimedOut
-
         val fleetCopy: List<ShipPlacement> = Collections.unmodifiableList(ownFleet.toList())
         val sizesCopy: List<Int> = Collections.unmodifiableList(remainingShipSizes.toList())
-        val future: Future<ShipAnswer> = worker.submit(ShipCall(fleetCopy, sizesCopy))
 
-        return if (hasFinished(future)) future.get() else TimedOut
+        return await(ShipCall(fleetCopy, sizesCopy))
     }
 
     override fun chooseShot(availablePositions: List<Position>): ShotAnswer {
-        if (botCallRunning) return TimedOut
-
         val positionsCopy: List<Position> = Collections.unmodifiableList(availablePositions.toList())
-        val future: Future<ShotAnswer> = worker.submit(ShotCall(positionsCopy))
 
-        return if (hasFinished(future)) future.get() else TimedOut
+        return await(ShotCall(positionsCopy))
     }
 
-    override fun onShotResult(shot: Shot): ReportAnswer {
-        if (botCallRunning) return TimedOut
+    override fun onShotResult(shot: Shot): ReportAnswer = await(ReportCall(shot))
 
-        val future: Future<ReportAnswer> = worker.submit(ReportCall(shot))
+    /**
+     * Runs [call] on the worker and returns its answer, or [TimedOut] when it did not finish in time or an abandoned
+     * call is still running (no work is started then). A fresh `Future` per call, so a stale answer never reaches it.
+     */
+    private fun <A : Any> await(call: BotCall<A>): A {
+        if (botCallRunning) return call.timedOut
 
-        return if (hasFinished(future)) future.get() else TimedOut
+        val future: Future<A> = worker.submit(call)
+
+        return if (hasFinished(future)) future.get() else call.timedOut
     }
 
     /**
@@ -97,63 +97,51 @@ internal class GuardedBot(
 
     private fun isLate(mark: TimeMark): Boolean = mark.elapsedNow() > moveTimeLimit
 
-    /*
-     * The three calls below run on the worker and classify their answer there, where the time was measured, so
-     * a late answer never leaves the worker. They repeat a few lines because each has its own answer type.
-     * A `null` is checked explicitly: a Java bot can return it despite the Kotlin signature.
+    /**
+     * One bot call, run on the worker where the time is measured, so a late answer never leaves the worker.
+     * The one generic class of the project (CODE_STYLE): it replaces three copies that differ only in the answer type.
+     * [askBot] returns `null` when the bot returned `null`, which a Java bot can do despite the Kotlin signature.
      */
-
     @Suppress("TooGenericExceptionCaught") // the trust boundary: anything the bot throws is Failed
-    private inner class ShipCall(val fleet: List<ShipPlacement>, val sizes: List<Int>) : Callable<ShipAnswer> {
-        override fun call(): ShipAnswer {
+    private abstract inner class BotCall<A : Any>(val timedOut: A, private val failed: A) : Callable<A> {
+        abstract fun askBot(): A?
+
+        final override fun call(): A {
             botCallRunning = true
             val mark: TimeMark = timeSource.markNow()
-            val answer: ShipAnswer = try {
-                val placement: ShipPlacement? = bot.placeShip(fleet, sizes)
-                if (placement == null) Failed else ShipChosen(placement)
+            val answer: A = try {
+                askBot() ?: failed
             } catch (_: Throwable) {
-                Failed
+                failed
             } finally {
                 botCallRunning = false
             }
 
-            return if (isLate(mark)) TimedOut else answer
+            return if (isLate(mark)) timedOut else answer
         }
     }
 
-    @Suppress("TooGenericExceptionCaught") // the trust boundary: anything the bot throws is Failed
-    private inner class ShotCall(val positions: List<Position>) : Callable<ShotAnswer> {
-        override fun call(): ShotAnswer {
-            botCallRunning = true
-            val mark: TimeMark = timeSource.markNow()
-            val answer: ShotAnswer = try {
-                val position: Position? = bot.chooseShot(positions)
-                if (position == null) Failed else ShotChosen(position)
-            } catch (_: Throwable) {
-                Failed
-            } finally {
-                botCallRunning = false
-            }
+    private inner class ShipCall(val fleet: List<ShipPlacement>, val sizes: List<Int>) :
+        BotCall<ShipAnswer>(TimedOut, Failed) {
+        override fun askBot(): ShipAnswer? {
+            val placement: ShipPlacement? = bot.placeShip(fleet, sizes)
 
-            return if (isLate(mark)) TimedOut else answer
+            return if (placement == null) null else ShipChosen(placement)
         }
     }
 
-    @Suppress("TooGenericExceptionCaught") // the trust boundary: anything the bot throws is Failed
-    private inner class ReportCall(val shot: Shot) : Callable<ReportAnswer> {
-        override fun call(): ReportAnswer {
-            botCallRunning = true
-            val mark: TimeMark = timeSource.markNow()
-            val answer: ReportAnswer = try {
-                bot.onShotResult(shot)
-                Done
-            } catch (_: Throwable) {
-                Failed
-            } finally {
-                botCallRunning = false
-            }
+    private inner class ShotCall(val positions: List<Position>) : BotCall<ShotAnswer>(TimedOut, Failed) {
+        override fun askBot(): ShotAnswer? {
+            val position: Position? = bot.chooseShot(positions)
 
-            return if (isLate(mark)) TimedOut else answer
+            return if (position == null) null else ShotChosen(position)
+        }
+    }
+
+    private inner class ReportCall(val shot: Shot) : BotCall<ReportAnswer>(TimedOut, Failed) {
+        override fun askBot(): ReportAnswer {
+            bot.onShotResult(shot)
+            return Done
         }
     }
 

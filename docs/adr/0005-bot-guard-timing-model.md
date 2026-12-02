@@ -26,7 +26,9 @@ without help from the bot.
   `allowCoreThreadTimeOut(true)` with a short keep-alive. The invariant is "one call of one bot at a
   time" (the caveat of ADR 0004: a retry never overlaps an abandoned call), not "one thread for ever".
   Daemon threads mean an abandoned call never keeps the JVM alive; the keep-alive means a finished game
-  leaves no idle threads behind, which matters in the step 7c simulation and in the tests. A pool is used
+  leaves no idle threads behind, which matters in the step 7c simulation and in the tests. The guard is
+  `AutoCloseable`: `close()` calls `shutdownNow()`, so whoever plays the game (the CLI, step 6) ends the
+  worker at once, and an abandoned call is interrupted; the idle time-out is only a safety net. A pool is used
   rather than a hand-written loop because it clears the interrupt flag between tasks: a bot that leaves
   the flag set cannot kill the worker.
 - **Elapsed time is measured on the worker thread**, around the bot call only, with the injected
@@ -72,7 +74,7 @@ without help from the bot.
 - **The guard never uses the log `Clock`** and the game loop never sees time (ADR 0004). The real-time
   wait of the hard deadline is the one place that waits on a real clock; the hang test uses a latch with
   a short `moveTimeLimit` and `hangGrace`, never `sleep`, and releases the latch in a `finally`.
-- **Exit.** The guard does not stop the JVM. The CLI (step 6) ends with `exitProcess`, which ends the
+- **Exit.** The guard does not stop the JVM, and nothing may call it after `close()`. The CLI (step 6) ends with `exitProcess`, which ends the
   daemon threads (D6).
 
 ## Rejected alternatives

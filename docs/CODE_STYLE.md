@@ -19,7 +19,8 @@ convention.
 - Do not mutate a collection to build a result. Prefer a new value (`fold`, `minus`, `map`)
   over `toMutableList()` and `remove`.
 - Keep the syntax easy to read: no generic functions or classes of our own (`<T : Any>`) and no
-  function-typed parameters (`ask: () -> Answer`) in game code. Prefer a few concrete types and a
+  function-typed parameters (`ask: () -> Answer`) in game code. The one exception is `BotCall` in the bot
+  guard (ADR 0005), where one generic class replaces three copies that differ only in the answer type. Prefer a few concrete types and a
   short loop, even when it repeats a few lines. Where a callback is needed, use a `fun interface`
   (`GameListener`, ADR 0004).
 - Do not nest collection or scope functions (`any`, `map`, `flatMap`, `let`) inside each other.
