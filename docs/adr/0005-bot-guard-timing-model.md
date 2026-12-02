@@ -1,6 +1,6 @@
 # ADR 0005: Bot guard timing model: worker thread, elapsed time from an injected TimeSource, hard deadline
 
-- **Status:** Proposed (decision D6 of the plan, reviewed by principal-reviewer, awaiting the owner's approval)
+- **Status:** Accepted (decision D6 of the plan; reviewed by principal-reviewer, approved by the owner, implemented in PR 22)
 - **Date:** 2026-12-02
 
 ## Context
