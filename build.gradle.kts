@@ -18,7 +18,6 @@ kotlin {
 }
 
 application {
-    // App.kt arrives in a later PR, so `run` does not work yet.
     mainClass.set("jd.mg.ships.AppKt")
 }
 

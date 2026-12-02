@@ -5,7 +5,7 @@ import jd.mg.ships.tournament.api.Direction
 import jd.mg.ships.tournament.api.Position
 import jd.mg.ships.tournament.api.ShipPlacement
 
-/** The default fleet laid out by hand on a 10x10 board, in the order of the configuration (5, 4, 4, 3, 3, 3, 2, 2, 2, 2). */
+/** The default fleet laid out by hand on a 10x10 board, in the order of the configuration. */
 internal val HAND_MADE_FLEET: List<ShipPlacement> = listOf(
     ShipPlacement(5, Position(0, 0), Direction.HORIZONTAL),
     ShipPlacement(4, Position(0, 2), Direction.HORIZONTAL),
