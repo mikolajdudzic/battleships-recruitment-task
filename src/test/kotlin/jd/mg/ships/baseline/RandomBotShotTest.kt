@@ -2,7 +2,9 @@ package jd.mg.ships.baseline
 
 import jd.mg.ships.rules.Geometry
 import jd.mg.ships.rules.RulesConfig
+import jd.mg.ships.tournament.api.Direction
 import jd.mg.ships.tournament.api.Position
+import jd.mg.ships.tournament.api.ShipPlacement
 import jd.mg.ships.tournament.api.Shot
 import jd.mg.ships.tournament.api.ShotResult
 import kotlin.random.Random
@@ -63,6 +65,18 @@ class RandomBotShotTest {
     }
 
     @Test
+    fun `a bot without arguments shoots at an available position`() {
+        val only = Position(1, 2)
+
+        assertEquals(only, RandomBot().chooseShot(listOf(only)))
+    }
+
+    @Test
+    fun `chooseShot never throws, even with no position available`() {
+        assertEquals(Position(0, 0), RandomBot(config, Random(0)).chooseShot(emptyList()))
+    }
+
+    @Test
     fun `the same seed gives the same shots`() {
         val first: List<Position> = shotList(seed = 7, resultList = emptyList())
         val second: List<Position> = shotList(seed = 7, resultList = emptyList())
@@ -72,7 +86,7 @@ class RandomBotShotTest {
 
     @Test
     fun `results of earlier shots do not change the next shots`() {
-        val resultList: List<ShotResult> = listOf(ShotResult.HIT, ShotResult.MISS, ShotResult.HIT)
+        val resultList: List<ShotResult> = listOf(ShotResult.HIT, ShotResult.MISS, ShotResult.SUNK)
 
         for (seed in 0 until SEED_COUNT) {
             assertEquals(shotList(seed, emptyList()), shotList(seed, resultList), "seed $seed")
@@ -88,9 +102,16 @@ class RandomBotShotTest {
             val shot: Position = bot.chooseShot(available)
 
             available = available - shot
-            resultList.forEach { bot.onShotResult(Shot(shot, it)) }
+            resultList.forEach { bot.onShotResult(shotWith(shot, it)) }
             shot
         }
+    }
+
+    private fun shotWith(position: Position, result: ShotResult): Shot {
+        val sunkShip: ShipPlacement? =
+            if (result == ShotResult.SUNK) ShipPlacement(1, position, Direction.HORIZONTAL) else null
+
+        return Shot(position, result, sunkShip)
     }
 
     private companion object {
