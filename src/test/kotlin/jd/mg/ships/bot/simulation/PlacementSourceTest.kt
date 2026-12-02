@@ -6,6 +6,7 @@ import jd.mg.ships.rules.RulesConfig
 import jd.mg.ships.tournament.api.Direction
 import jd.mg.ships.tournament.api.Position
 import jd.mg.ships.tournament.api.ShipPlacement
+import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,6 +25,13 @@ class PlacementSourceTest {
         "random bot" to RandomBotPlacementSource,
         "edge hugging" to BorderBiasedPlacementSource.edgeHugging,
         "centre hugging" to BorderBiasedPlacementSource.centreHugging,
+        "vertical" to WeightedPlacementSource.vertical,
+        "horizontal" to WeightedPlacementSource.horizontal,
+        "avoiding columns" to WeightedPlacementSource.avoidingColumns,
+        "preferring columns" to WeightedPlacementSource.preferringColumns,
+        "grouped" to WeightedPlacementSource.grouped,
+        "spread" to WeightedPlacementSource.spread,
+        "all tips" to WeightedPlacementSource.allTips,
         "shifted" to ShiftedSeedPlacementSource(PlannerPlacementSource, 1000),
     )
 
@@ -92,6 +100,57 @@ class PlacementSourceTest {
         assertTrue(uniform > centre + MARGIN, "uniform $uniform, centre $centre")
     }
 
+    @Test
+    fun `vertical gives more vertical ships than uniform, and horizontal fewer`() {
+        val vertical: Double = meanOf(WeightedPlacementSource.vertical, ::verticalShipCount)
+        val uniform: Double = meanOf(PlannerPlacementSource, ::verticalShipCount)
+        val horizontal: Double = meanOf(WeightedPlacementSource.horizontal, ::verticalShipCount)
+
+        assertTrue(vertical > uniform + SHIP_MARGIN, "vertical $vertical, uniform $uniform")
+        assertTrue(uniform > horizontal + SHIP_MARGIN, "uniform $uniform, horizontal $horizontal")
+    }
+
+    @Test
+    fun `avoiding columns puts fewer cells in the first, middle and last column than uniform, preferring more`() {
+        val avoiding: Double = meanOf(WeightedPlacementSource.avoidingColumns, ::guessedColumnCellCount)
+        val uniform: Double = meanOf(PlannerPlacementSource, ::guessedColumnCellCount)
+        val preferring: Double = meanOf(WeightedPlacementSource.preferringColumns, ::guessedColumnCellCount)
+
+        assertTrue(avoiding < uniform - MARGIN, "avoiding $avoiding, uniform $uniform")
+        assertTrue(uniform < preferring - MARGIN, "uniform $uniform, preferring $preferring")
+    }
+
+    @Test
+    fun `grouped puts more ships close to another ship than uniform, and spread fewer`() {
+        val grouped: Double = meanOf(WeightedPlacementSource.grouped, ::closeShipCount)
+        val uniform: Double = meanOf(PlannerPlacementSource, ::closeShipCount)
+        val spread: Double = meanOf(WeightedPlacementSource.spread, ::closeShipCount)
+
+        assertTrue(grouped > uniform + SHIP_MARGIN, "grouped $grouped, uniform $uniform")
+        assertTrue(uniform > spread + SHIP_MARGIN, "uniform $uniform, spread $spread")
+    }
+
+    private fun meanOf(source: PlacementSource, measure: (List<ShipPlacement>) -> Int): Double =
+        (0 until BIAS_SEED_COUNT).map { measure(source.fleetList(RulesConfig.DEFAULT, it)) }.average()
+
+    private fun verticalShipCount(fleetList: List<ShipPlacement>): Int =
+        fleetList.count { it.size > 1 && it.direction == Direction.VERTICAL }
+
+    private fun guessedColumnCellCount(fleetList: List<ShipPlacement>): Int =
+        fleetList.flatMap { cellList(it) }.count { it.x in GUESSED_COLUMN_SET }
+
+    /** Ships with a cell within two cells (Chebyshev distance) of a cell of another ship. */
+    private fun closeShipCount(fleetList: List<ShipPlacement>): Int =
+        fleetList.count { ship -> (fleetList - ship).any { areClose(ship, it) } }
+
+    private fun areClose(ship: ShipPlacement, other: ShipPlacement): Boolean {
+        val otherCellList: List<Position> = cellList(other)
+
+        return cellList(ship).any { cell -> otherCellList.any { chebyshevDistance(cell, it) <= 2 } }
+    }
+
+    private fun chebyshevDistance(a: Position, b: Position): Int = maxOf(abs(a.x - b.x), abs(a.y - b.y))
+
     private fun meanBorderCellCount(source: PlacementSource): Double {
         val config: RulesConfig = RulesConfig.DEFAULT
         val countList: List<Int> = (0 until BIAS_SEED_COUNT).map {
@@ -125,5 +184,7 @@ class PlacementSourceTest {
         const val DISTINCT_SEED_COUNT = 10
         const val BIAS_SEED_COUNT = 50
         const val MARGIN = 2.0
+        const val SHIP_MARGIN = 0.5
+        val GUESSED_COLUMN_SET: Set<Int> = setOf(0, 4, 9)
     }
 }
