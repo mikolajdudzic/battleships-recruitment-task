@@ -1,6 +1,7 @@
 package jd.mg.ships
 
 import jd.mg.ships.baseline.RandomBot
+import jd.mg.ships.bot.TournamentBot
 import jd.mg.ships.engine.Game
 import jd.mg.ships.engine.GuardedBot
 import jd.mg.ships.log.GameLogFileWriter
@@ -17,8 +18,9 @@ import kotlin.random.Random
 /**
  * Plays one match and writes its log to [directory] (plan step 6, spec 8, D8).
  *
- * [player1] is our bot and [player2] the baseline opponent (spec 4); both are built by the caller, one instance
- * per match, and are wrapped in guards that this class closes when the match ends, however it ends.
+ * [player1] is our bot ([TournamentBot] by default) and [player2] the baseline opponent ([RandomBot] by default)
+ * (spec 4); both are built by the caller, one instance per match, and are wrapped in guards that this class closes
+ * when the match ends, however it ends. [TournamentBot] has the board of ADR 0002 and ignores the board of [config].
  * Every random choice (the default bots and the first shooter) comes from [random], so a seed repeats a match.
  */
 @Suppress("LongParameterList") // every parameter but the directory has a default; `main` injects nothing
@@ -27,7 +29,7 @@ internal class MatchRunner(
     private val clock: Clock = Clock.systemDefaultZone(),
     private val random: Random = Random.Default,
     private val config: RulesConfig = RulesConfig.DEFAULT,
-    private val player1: Bot = RandomBot(config, random),
+    private val player1: Bot = TournamentBot(random),
     private val player2: Bot = RandomBot(config, random),
     private val out: PrintStream = System.out,
     private val err: PrintStream = System.err,
