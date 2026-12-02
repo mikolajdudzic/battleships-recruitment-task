@@ -322,6 +322,31 @@ res        = "miss" | "hit" | "sunk ship-size=" n
    `loss`; player 2's: `win`). Otherwise the game ended by a forfeit and either result is
    accepted.
 
+- **[Interpretation]** A text that breaks the grammar of section 8 is reported as one syntax
+  problem and nothing else is checked. A defect of the whole text (empty, no final line feed)
+  has no line number (the parser reports line 0, the validator no line).
+- **[Interpretation]** A line order problem is reported at the first line that cannot follow
+  the line before it; a log that does not end with `game-over` or `enemy-ship` lines (no
+  `game-over`) is a problem of the whole file. With the line order broken, only the order and
+  the time stamps are checked.
+- **[Interpretation]** A ship that is invalid by 3.2, including a size that is not still to be
+  placed (e.g. a third ship of size 2 in a fleet with two), is an invalid placement and is not
+  accepted into its fleet. Fleets are complete when every configured ship is accepted.
+- **[Interpretation]** A forfeit during placement means that at least one accepted fleet is
+  incomplete. Then there are no shot lines; when player 1's fleet is incomplete the result is
+  `loss` and there are no `enemy-ship` lines; when only player 2's fleet is incomplete the
+  result is `win`. A log with no `place-ship` line and result `loss` is valid. Complete
+  fleets with no shot lines accept either result (a forfeit before the first shot).
+- **[Interpretation]** Outside a forfeit during placement, the `place-ship` lines and the
+  `enemy-ship` lines are each compared with the configured fleet as a multiset of sizes,
+  invalid ships included; a difference is a fleet mismatch of the whole file.
+- **[Interpretation]** The replay shoots at the accepted fleets with the rules of the core.
+  The first shot may belong to either player; each later shot belongs to the opponent of the
+  shooter before it. The replayed result, not the logged one, drives the game on: a wrong
+  logged result is only a wrong shot result, and the winner is judged from the replay. An
+  off-board or repeated shot is not replayed, but it still counts as a shot line for point 4.
+  After a forfeit during placement, sinking an incomplete fleet does not end the game.
+
 ## 9. Checklist of mistakes agents tend to make
 
 1. **Corner touch is legal.** Between ships only a shared edge or an overlap is rejected
