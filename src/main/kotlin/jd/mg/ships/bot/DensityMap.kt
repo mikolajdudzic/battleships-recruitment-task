@@ -22,6 +22,13 @@ internal class DensityMap {
     }
 
     /**
+     * The target density of ADR 0006: like [countMap], but only the possible placements that cover at least one unsunk
+     * hit are counted. The map is empty when there is no unsunk hit or no possible placement covers one.
+     */
+    @Suppress("UnusedParameter") // skeleton: removed with the logic
+    fun targetCountMap(knowledge: ShotKnowledge): Map<Position, Int> = TODO()
+
+    /**
      * A placement is possible unless it lies off the board, covers a blocked cell, or one of its cells is
      * edge-adjacent to an unsunk hit that the placement does not cover (that hit would belong to a ship touching this
      * one by an edge, spec 3.2). It does not check the size against the remaining sizes.
