@@ -26,6 +26,7 @@ import kotlin.time.TimeSource
  *   whatever the call returned or threw.
  * - The caller stops waiting after [moveTimeLimit] + [hangGrace] of real time: the answer is [TimedOut] and the
  *   call is abandoned. While an abandoned call still runs, later calls are answered [TimedOut] without starting work.
+ *   The single worker thread is what prevents overlap; the flag only skips the wait.
  * - A `Throwable` thrown by the bot, or a `null` it returns, is [Failed].
  * - List arguments are fresh read-only copies.
  */
@@ -80,6 +81,7 @@ internal class GuardedBot(
     } catch (_: TimeoutException) {
         !future.cancel(true)
     } catch (interrupted: InterruptedException) {
+        future.cancel(true)
         Thread.currentThread().interrupt()
         throw interrupted
     }
@@ -161,7 +163,7 @@ internal class GuardedBot(
      * clears the interrupt flag between tasks. The idle thread ends after a keep-alive, so a finished game leaves none.
      */
     private fun newWorker(): ThreadPoolExecutor {
-        val threadFactory = DaemonThreadFactory("bot-guard-${bot.javaClass.simpleName}")
+        val threadFactory = DaemonThreadFactory("bot-guard-${bot.javaClass.simpleName.ifEmpty { bot.javaClass.name }}")
         val keepAliveMillis: Long = WORKER_KEEP_ALIVE.inWholeMilliseconds
         val executor =
             ThreadPoolExecutor(1, 1, keepAliveMillis, TimeUnit.MILLISECONDS, LinkedBlockingQueue(), threadFactory)

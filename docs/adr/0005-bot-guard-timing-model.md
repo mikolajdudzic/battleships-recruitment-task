@@ -47,7 +47,9 @@ without help from the bot.
 - **State after a timeout.** While an abandoned call is still running the guard answers `TimedOut` to
   every later call without starting work. "Still running" is a volatile flag that the worker sets around
   the bot call, not `!previousFuture.isDone`: a `Future` cancelled by `cancel(true)` is done at once,
-  while its bot call may run on (found in the green step). If the late call did return, the
+  while its bot call may run on (found in the green step). The flag only skips the wait: the single worker
+  thread is what prevents overlap, so a call that arrives before the worker has set the flag is queued
+  behind the abandoned call and waits out the deadline. If the late call did return, the
   worker is free and the guard works normally. Under the current rules no call follows a timeout; this
   rule is what keeps ADR 0004's claim true that a retryable timeout needs only one `TimedOut` line
   deleted in each loop of `Game`.
