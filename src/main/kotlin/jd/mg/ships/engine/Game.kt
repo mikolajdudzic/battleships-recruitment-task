@@ -30,7 +30,7 @@ internal class Game(
     private val player1: Player,
     private val player2: Player,
     private val random: Random,
-    private val listener: (GameEvent) -> Unit,
+    private val listener: GameListener,
 ) {
     private val playerMap: Map<PlayerId, Player> = mapOf(PLAYER_1 to player1, PLAYER_2 to player2)
     private val fleetMap: Map<PlayerId, FleetPlacement> = PlayerId.entries.associateWith { FleetPlacement(config) }
@@ -64,6 +64,7 @@ internal class Game(
      * Asks [id] for one ship and adds it to [fleet] (`ShipPlaced`), asking again after an invalid answer.
      * Returns [PlacementResult.Accepted], or [PlacementResult.Forfeit] with the reason why [id] loses.
      */
+    @Suppress("ReturnCount") // a retry loop has one exit per outcome: accepted, timeout, too many invalid answers
     private fun placeNextShip(id: PlayerId, fleet: FleetPlacement): PlacementResult {
         val player: Player = playerMap.getValue(id)
 
@@ -72,7 +73,7 @@ internal class Game(
 
             if (answer is TimedOut) return PlacementResult.Forfeit(EndReason.TIMEOUT)
             if (answer is ShipChosen && fleet.place(answer.placement)) {
-                listener(GameEvent.ShipPlaced(id, answer.placement))
+                listener.onEvent(GameEvent.ShipPlaced(id, answer.placement))
                 return PlacementResult.Accepted
             }
         }
@@ -99,14 +100,15 @@ internal class Game(
      * One turn of [shooter] at the opponent's [board]: asks for a shot until a valid one is fired.
      * Returns the ending if the turn ends the game, otherwise `null`.
      */
+    @Suppress("ReturnCount") // a retry loop has one exit per outcome: shot fired, timeout, too many invalid answers
     private fun takeTurn(shooter: PlayerId, board: TargetBoard): Ending? {
         repeat(config.maxConsecutiveInvalidMoves) {
             val answer: ShotAnswer = playerMap.getValue(shooter).chooseShot(board.unshotPositionList())
 
+            if (answer is TimedOut) return Ending(shooter.opponent, EndReason.TIMEOUT)
             if (answer is ShotChosen && board.isValidShot(answer.position)) {
                 return fire(shooter, board, answer.position)
             }
-            if (answer is TimedOut) return Ending(shooter.opponent, EndReason.TIMEOUT)
         }
         return Ending(shooter.opponent, EndReason.INVALID_MOVES)
     }
@@ -121,7 +123,7 @@ internal class Game(
         val shotCount: Int = shotCountMap.getValue(shooter) + 1
 
         shotCountMap = shotCountMap + (shooter to shotCount)
-        listener(GameEvent.ShotFired(shooter, shot))
+        listener.onEvent(GameEvent.ShotFired(shooter, shot))
 
         val report: ReportAnswer = playerMap.getValue(shooter).onShotResult(shot)
 
@@ -143,7 +145,7 @@ internal class Game(
             player2Fleet = fleetMap.getValue(PLAYER_2).accepted,
         )
 
-        listener(GameEvent.GameOver(result))
+        listener.onEvent(GameEvent.GameOver(result))
         return result
     }
 

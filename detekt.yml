@@ -3,6 +3,3 @@ style:
   MaxLineLength:
     # Same limit as max_line_length in .editorconfig.
     maxLineLength: 120
-  ReturnCount:
-    # A retry loop has one exit per outcome: move accepted, timeout, too many invalid answers.
-    max: 3
