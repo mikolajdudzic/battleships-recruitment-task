@@ -117,7 +117,9 @@ internal class GuardedBot(
                 botCallRunning = false
             }
 
-            return if (isLate(mark)) timedOut else answer
+            if (isLate(mark)) return timedOut
+
+            return answer
         }
     }
 
