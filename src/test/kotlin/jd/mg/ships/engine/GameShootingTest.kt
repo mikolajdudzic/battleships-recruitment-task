@@ -43,14 +43,14 @@ class GameShootingTest {
     }
 
     @Test
-    fun `the first shooter is drawn once, after the last placeShip and before the first chooseShot`() {
+    fun `the first shooter is drawn once, after the last chooseShip and before the first chooseShot`() {
         val game = TestGame()
 
         game.play()
 
         val log = game.callLog
         val drawIndexList = log.indices.filter { log[it] is Call.RandomDraw }
-        val lastPlace = log.indexOfLast { it is Call.PlaceShip }
+        val lastPlace = log.indexOfLast { it is Call.ChooseShip }
         val firstChoose = log.indexOfFirst { it is Call.ChooseShot }
         assertTrue(drawIndexList.isNotEmpty())
         assertEquals((drawIndexList.first()..drawIndexList.last()).toList(), drawIndexList)
@@ -96,8 +96,8 @@ class GameShootingTest {
         val shots1 = listOf(P1_WINNING_SHOTS[0], OFF_BOARD_SHOT) + P1_WINNING_SHOTS.drop(1)
         val shots2 = listOf(P2_WINNING_SHOTS[0], OFF_BOARD_SHOT) + P2_WINNING_SHOTS.drop(1)
         val game = TestGame(
-            player1Script = p1Script(shots = answeredPositionList(shots1)),
-            player2Script = p2Script(shots = answeredPositionList(shots2)),
+            player1Script = p1Script(shots = chosenShotList(shots1)),
+            player2Script = p2Script(shots = chosenShotList(shots2)),
         )
 
         game.play()
@@ -156,8 +156,8 @@ class GameShootingTest {
         val shots1 = listOf(OFF_BOARD_SHOT, P1_WINNING_SHOTS[0], OFF_BOARD_SHOT) + P1_WINNING_SHOTS.drop(1)
         val shots2 = listOf(OFF_BOARD_SHOT, P2_WINNING_SHOTS[0], OFF_BOARD_SHOT) + P2_WINNING_SHOTS.drop(1)
         val game = TestGame(
-            player1Script = p1Script(shots = answeredPositionList(shots1)),
-            player2Script = p2Script(shots = answeredPositionList(shots2)),
+            player1Script = p1Script(shots = chosenShotList(shots1)),
+            player2Script = p2Script(shots = chosenShotList(shots2)),
         )
 
         val result = game.play()

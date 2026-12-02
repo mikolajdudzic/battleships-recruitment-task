@@ -1,22 +1,18 @@
 package jd.mg.ships.engine
 
-import jd.mg.ships.engine.Answer.Answered
-import jd.mg.ships.engine.Answer.Failed
-import jd.mg.ships.engine.Answer.TimedOut
 import jd.mg.ships.rules.PlayerId.PLAYER_1
 import jd.mg.ships.rules.PlayerId.PLAYER_2
 import jd.mg.ships.tournament.api.Position
-import jd.mg.ships.tournament.api.ShipPlacement
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class GameForfeitTest {
-    private val badShip = Answered(OFF_BOARD_SHIP)
-    private val badShot = Answered(OFF_BOARD_SHOT)
-    private val ownShips = answeredShipList(FLEET_1)
+    private val badShip = ShipChosen(OFF_BOARD_SHIP)
+    private val badShot = ShotChosen(OFF_BOARD_SHOT)
+    private val ownShips = chosenShipList(FLEET_1)
 
-    private fun placementGame(placements: List<Answer<ShipPlacement>>, limit: Int = 3): Pair<TestGame, GameResult> {
+    private fun placementGame(placements: List<ShipAnswer>, limit: Int = 3): Pair<TestGame, GameResult> {
         val game = TestGame(
             config = SMALL_CONFIG.copy(maxConsecutiveInvalidMoves = limit),
             player1Script = p1Script(placements = placements),
@@ -25,17 +21,17 @@ class GameForfeitTest {
     }
 
     /** Both players get the same prefix before their winning shots, so it does not matter who shoots first. */
-    private fun shootingGame(prefix: List<Answer<Position>>, limit: Int = 3): Pair<TestGame, GameResult> {
+    private fun shootingGame(prefix: List<ShotAnswer>, limit: Int = 3): Pair<TestGame, GameResult> {
         val game = TestGame(
             config = SMALL_CONFIG.copy(maxConsecutiveInvalidMoves = limit),
             draw = Draw.ZEROS,
-            player1Script = p1Script(shots = prefix + answeredPositionList(P1_WINNING_SHOTS)),
-            player2Script = p2Script(shots = prefix + answeredPositionList(P2_WINNING_SHOTS)),
+            player1Script = p1Script(shots = prefix + chosenShotList(P1_WINNING_SHOTS)),
+            player2Script = p2Script(shots = prefix + chosenShotList(P2_WINNING_SHOTS)),
         )
         return game to game.play()
     }
 
-    private fun shootingForfeitGame(prefix: List<Answer<Position>>, limit: Int = 3): Pair<TestGame, GameResult> {
+    private fun shootingForfeitGame(prefix: List<ShotAnswer>, limit: Int = 3): Pair<TestGame, GameResult> {
         val game = TestGame(
             config = SMALL_CONFIG.copy(maxConsecutiveInvalidMoves = limit),
             player1Script = p1Script(shots = prefix),
@@ -58,12 +54,12 @@ class GameForfeitTest {
 
         assertEquals(EndReason.INVALID_MOVES, result.endReason)
         assertEquals(PLAYER_2, result.winner)
-        assertEquals(3, game.callLog.filterIsInstance<Call.PlaceShip>().size)
+        assertEquals(3, game.callLog.filterIsInstance<Call.ChooseShip>().size)
     }
 
     @Test
     fun `placement, invalid valid invalid invalid valid continues`() {
-        val placements = listOf(badShip, Answered(FLEET_1[0]), badShip, badShip, Answered(FLEET_1[1]))
+        val placements = listOf(badShip, ShipChosen(FLEET_1[0]), badShip, badShip, ShipChosen(FLEET_1[1]))
 
         val (_, result) = placementGame(placements)
 
@@ -76,7 +72,7 @@ class GameForfeitTest {
         val (game, result) = placementGame(listOf(badShip), limit = 1)
 
         assertEquals(EndReason.INVALID_MOVES, result.endReason)
-        assertEquals(1, game.callLog.filterIsInstance<Call.PlaceShip>().size)
+        assertEquals(1, game.callLog.filterIsInstance<Call.ChooseShip>().size)
     }
 
     @Test
@@ -86,7 +82,7 @@ class GameForfeitTest {
 
         assertEquals(EndReason.FLEET_SUNK, survived.endReason)
         assertEquals(EndReason.INVALID_MOVES, lost.endReason)
-        assertEquals(5, game.callLog.filterIsInstance<Call.PlaceShip>().size)
+        assertEquals(5, game.callLog.filterIsInstance<Call.ChooseShip>().size)
     }
 
     @Test
@@ -112,7 +108,7 @@ class GameForfeitTest {
 
         assertEquals(EndReason.INVALID_MOVES, result.endReason)
         assertEquals(PLAYER_2, result.winner)
-        assertEquals(3, game.callLog.filterIsInstance<Call.PlaceShip>().size)
+        assertEquals(3, game.callLog.filterIsInstance<Call.ChooseShip>().size)
     }
 
     @Test
@@ -121,7 +117,7 @@ class GameForfeitTest {
 
         assertEquals(EndReason.TIMEOUT, result.endReason)
         assertEquals(PLAYER_2, result.winner)
-        assertEquals(1, game.callLog.filterIsInstance<Call.PlaceShip>().size)
+        assertEquals(1, game.callLog.filterIsInstance<Call.ChooseShip>().size)
     }
 
     @Test
@@ -133,7 +129,7 @@ class GameForfeitTest {
 
     @Test
     fun `a forfeit of player 1 during placement never calls player 2 and draws nobody`() {
-        val (game, result) = placementGame(listOf(Answered(FLEET_1[0]), TimedOut))
+        val (game, result) = placementGame(listOf(ShipChosen(FLEET_1[0]), TimedOut))
 
         assertEquals(PLAYER_2, result.winner)
         assertEquals(FLEET_1.take(1), result.player1Fleet)
@@ -146,7 +142,7 @@ class GameForfeitTest {
 
     @Test
     fun `a forfeit of player 2 during placement leaves player 1 complete and the winner`() {
-        val game = TestGame(player2Script = p2Script(placements = listOf(Answered(FLEET_2[0]), TimedOut)))
+        val game = TestGame(player2Script = p2Script(placements = listOf(ShipChosen(FLEET_2[0]), TimedOut)))
 
         val result = game.play()
 
@@ -160,7 +156,7 @@ class GameForfeitTest {
 
     @Test
     fun `placement, invalid answers and timeouts emit nothing but ShipPlaced and the final GameOver`() {
-        val (game, result) = placementGame(listOf(Answered(FLEET_1[0]), badShip, Failed, TimedOut))
+        val (game, result) = placementGame(listOf(ShipChosen(FLEET_1[0]), badShip, Failed, TimedOut))
 
         assertEquals(listOf(GameEvent.ShipPlaced(PLAYER_1, FLEET_1[0]), GameEvent.GameOver(result)), game.events)
     }
@@ -185,12 +181,12 @@ class GameForfeitTest {
 
     @Test
     fun `shooting, invalid valid invalid invalid valid continues`() {
-        val shots = listOf(badShot, Answered(P1_WINNING_SHOTS[0]), badShot, badShot)
+        val shots = listOf(badShot, ShotChosen(P1_WINNING_SHOTS[0]), badShot, badShot)
         val game = TestGame(
-            player1Script = p1Script(shots = shots + answeredPositionList(P1_WINNING_SHOTS.drop(1))),
+            player1Script = p1Script(shots = shots + chosenShotList(P1_WINNING_SHOTS.drop(1))),
             player2Script = p2Script(
-                shots = listOf(badShot, Answered(P2_WINNING_SHOTS[0]), badShot, badShot) +
-                    answeredPositionList(P2_WINNING_SHOTS.drop(1)),
+                shots = listOf(badShot, ShotChosen(P2_WINNING_SHOTS[0]), badShot, badShot) +
+                    chosenShotList(P2_WINNING_SHOTS.drop(1)),
             ),
         )
 
@@ -280,23 +276,23 @@ class GameForfeitTest {
 
     @Test
     fun `shooting, a shot with y beyond the height is invalid`() {
-        val (_, result) = shootingForfeitGame(listOf(Answered(Position(0, 2))), limit = 1)
+        val (_, result) = shootingForfeitGame(listOf(ShotChosen(Position(0, 2))), limit = 1)
 
         assertEquals(EndReason.INVALID_MOVES, result.endReason)
     }
 
     @Test
     fun `shooting, a shot with x beyond the width is invalid`() {
-        val (_, result) = shootingForfeitGame(listOf(Answered(Position(4, 0))), limit = 1)
+        val (_, result) = shootingForfeitGame(listOf(ShotChosen(Position(4, 0))), limit = 1)
 
         assertEquals(EndReason.INVALID_MOVES, result.endReason)
     }
 
     @Test
     fun `shooting, a shot at an already shot cell is invalid`() {
-        val repeat = Answered(Position(3, 0))
+        val sameShot = ShotChosen(Position(3, 0))
 
-        val (_, result) = shootingForfeitGame(listOf(repeat, repeat), limit = 1)
+        val (_, result) = shootingForfeitGame(listOf(sameShot, sameShot), limit = 1)
 
         assertEquals(EndReason.INVALID_MOVES, result.endReason)
         assertEquals(1, result.player1ShotCount)

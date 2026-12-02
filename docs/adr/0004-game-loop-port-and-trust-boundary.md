@@ -1,6 +1,6 @@
 # ADR 0004: Game loop behind a trusted Player port, the bot guard as the only trust boundary, events for the log
 
-- **Status:** Proposed (accepted on merge)
+- **Status:** Accepted, amended 2026-12-02 (see the note at the end)
 - **Date:** 2026-12-01
 
 ## Context
@@ -15,20 +15,24 @@ likely target of a live change in the interview (invalid-move limit, retryable t
 
 ## Decision
 
-- **Port.** `Game` talks to an internal `Player` interface that mirrors `Bot` method for method; each
-  method returns `Answer<T>`: `Answered(value)`, `Failed` (the call threw or returned `null`) or
-  `TimedOut` (over the limit or never returned). `onShotResult` returns `Answer<Unit>`.
+- **Port.** `Game` talks to an internal `Player` interface that mirrors `Bot` method for method
+  (`Bot.placeShip` is called `chooseShip` here: the bot only proposes a ship, the game places it). Each
+  method returns its own non-generic answer type: `ShipAnswer` (`ShipChosen(placement)`), `ShotAnswer`
+  (`ShotChosen(position)`) and `ReportAnswer` (`Done`). `Failed` (the call threw or returned `null`) and
+  `TimedOut` (over the limit or never returned) are single objects that belong to all three types. A ship
+  can therefore never be given where a shot is expected, and `Game` needs no case for a wrong kind.
 - **One trust boundary.** The bot guard (step 3) is the only adapter from `Bot` to `Player` and the
   only code that catches `Throwable`, maps `null` and null fields to `Failed`, measures time and hands
   the bot read-only copies of its list arguments. `Game` has no `try`/`catch`, no clock and no time
   source; an exception thrown by a `Player` is an engine bug and propagates.
-- **Rule validity stays in `Game`.** Every `Answered` value is checked by the rules core
-  (`FleetPlacement`, `TargetBoard`).
-- **One function requests a move** in both phases: after `Failed` or a rule-invalid answer it asks the
-  same player again with equal arguments, computed fresh; `TimedOut` forfeits at once; reaching
-  `RulesConfig.maxConsecutiveInvalidMoves` consecutive invalid answers forfeits. The counter is local to
-  that function: a new request starts only after the player's previous move was valid, so it always
-  starts at zero. `onShotResult` is not a move and never touches it.
+- **Rule validity stays in `Game`.** Every `ShipChosen` and `ShotChosen` value is checked by the rules
+  core (`FleetPlacement`, `TargetBoard`).
+- **Asking is a short loop per phase** (`placeNextShip`, `takeTurn`): `repeat(maxConsecutiveInvalidMoves)`
+  times it asks the player and accepts a valid answer. After `Failed` or a rule-invalid answer the same
+  player is asked again with equal arguments, computed fresh; `TimedOut` forfeits at once; if every
+  answer was invalid the player forfeits. There is no counter variable: the number of attempts is the
+  limit, and a new request starts only after the player's previous move was valid, so it always starts
+  from zero. `onShotResult` is not a move and is never retried.
 - **First shooter.** Drawn once from the injected `Random`, in one function, after both fleets are
   complete. `Game` uses `Random` for nothing else.
 - **Events.** `Game` reports perspective-neutral events to a `(GameEvent) -> Unit` listener,
@@ -44,10 +48,13 @@ likely target of a live change in the interview (invalid-move limit, retryable t
 - **`Game` catches exceptions and measures time itself:** the rule "an exception is an invalid move"
   would live in two places, every game-loop test would need threads or clocks, and a test fixture's
   `AssertionError` would be swallowed as an invalid move.
-- **A separate result type for `onShotResult`:** the bot guard would need a second guard function or a
-  mapping, for no gain.
-- **Two explicit loops, one per phase:** the invalid-move and timeout rules would exist twice, and a
-  live change would need two edits.
+- **A generic `Answer<T>` with one generic move-request function taking `ask` and `isValid` lambdas:**
+  the first version. It kept the loop in one place but needed `<T : Any>`, variance and function-typed
+  parameters, which the owner found too hard to read for a recruitment task.
+- **One shared function for the forfeit rule (`forfeitReason`) called from both loops:** the rule would
+  live in one place, but it needs a counter variable and `while (true)`. The owner preferred the two
+  short loops; the rule is two lines in each (timeout, then too many invalid answers) and the limit
+  comes from `RulesConfig`, so a different limit is still a configuration change.
 - **`play()` returns the events and the recorder stamps them afterwards:** every stamp would be the end
   of the game, against D7.
 - **An observer interface with one method per event:** default methods would silently ignore a new event
@@ -60,11 +67,24 @@ likely target of a live change in the interview (invalid-move limit, retryable t
 - Game-loop tests use scripted players: no threads, sleeps or clocks. A scripted player throws
   `AssertionError` on an unexpected call, so the test fails rather than the game counting a move.
 - `Game` terminates only if every `Player` call returns; the bot guard's hard deadline guarantees it.
-- Making a timeout retryable is a one-branch change in `Game`, but the bot guard must then run all calls
-  of one bot on a single worker thread so a retry never overlaps an abandoned call. Under the current
-  rules no call follows a timeout.
+- Making a timeout retryable means deleting one `TimedOut` line in each of the two loops in `Game`, but
+  the bot guard must then run all calls of one bot on a single worker thread so a retry never overlaps an
+  abandoned call. Under the current rules no call follows a timeout.
 - The bot guard needs its own tests for exceptions, `null`, null fields, timing and argument mutation;
   `Game` tests do not cover them.
 - A bug in the bot guard that lets an exception escape crashes the game instead of counting as an
   invalid move.
 - The timing model of step 3 (D6) gets its own ADR, now 0005; PLAN step 3 is updated accordingly.
+
+## Amendment 2026-12-02
+
+After the review of PR 19 the port no longer uses generics: there is one answer type per call
+(`ShipAnswer`, `ShotAnswer`, `ReportAnswer`) and the move-request function with lambda parameters is gone.
+The trust boundary, rule validity in `Game`, the single draw and the order of events (`ShotFired` before
+`onShotResult`) are unchanged; only their shape changed.
+
+One decision did change: the invalid-move and timeout rule is no longer in a single function but is
+written once per phase (`placeNextShip` and `takeTurn`), which is an exception to the "one rule, one
+function" guideline of spec section 1, chosen by the owner for readability. Making a timeout retryable now
+means deleting one `TimedOut` line in each of the two loops, plus the single-worker-thread caveat for the
+bot guard. `detekt.yml` allows three `return`s per function because a retry loop has one exit per outcome.

@@ -1,8 +1,5 @@
 package jd.mg.ships.engine
 
-import jd.mg.ships.engine.Answer.Answered
-import jd.mg.ships.engine.Answer.Failed
-import jd.mg.ships.engine.Answer.TimedOut
 import jd.mg.ships.rules.PlayerId
 import jd.mg.ships.rules.PlayerId.PLAYER_1
 import jd.mg.ships.rules.PlayerId.PLAYER_2
@@ -12,7 +9,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class GameOnShotResultTest {
-    private val fine = Answered(Unit)
 
     private fun reportedShotList(game: TestGame, player: PlayerId): List<Shot> =
         game.callLog.filterIsInstance<Call.OnShotResult>().filter { it.player == player }.map { it.shot }
@@ -21,7 +17,7 @@ class GameOnShotResultTest {
         game.events.filterIsInstance<GameEvent.ShotFired>().filter { it.shooter == player }.map { it.shot }
 
     /** Both players get the same results, so it does not matter who shoots first. */
-    private fun gameWithResults(results: List<Answer<Unit>>, draw: Draw = Draw.ZEROS) = TestGame(
+    private fun gameWithResults(results: List<ReportAnswer>, draw: Draw = Draw.ZEROS) = TestGame(
         draw = draw,
         player1Script = p1Script(results = results),
         player2Script = p2Script(results = results),
@@ -29,8 +25,8 @@ class GameOnShotResultTest {
 
     @Test
     fun `each player gets its own valid shots, once each, also the winning shot`() {
-        val shots1 = answeredPositionList(listOf(OFF_BOARD_SHOT) + P1_WINNING_SHOTS)
-        val shots2 = answeredPositionList(listOf(OFF_BOARD_SHOT) + P2_WINNING_SHOTS)
+        val shots1 = chosenShotList(listOf(OFF_BOARD_SHOT) + P1_WINNING_SHOTS)
+        val shots2 = chosenShotList(listOf(OFF_BOARD_SHOT) + P2_WINNING_SHOTS)
         for (draw in Draw.entries) {
             val game = TestGame(
                 draw = draw,
@@ -51,22 +47,22 @@ class GameOnShotResultTest {
 
     @Test
     fun `Failed from onShotResult is ignored and is not an invalid move`() {
-        val bad = Answered(OFF_BOARD_SHOT)
+        val bad = ShotChosen(OFF_BOARD_SHOT)
         val game = TestGame(
             player1Script = p1Script(
                 shots = listOf(
-                    Answered(P1_WINNING_SHOTS[0]),
+                    ShotChosen(P1_WINNING_SHOTS[0]),
                     bad,
                     bad,
-                ) + answeredPositionList(P1_WINNING_SHOTS.drop(1)),
+                ) + chosenShotList(P1_WINNING_SHOTS.drop(1)),
                 results = listOf(Failed),
             ),
             player2Script = p2Script(
                 shots = listOf(
-                    Answered(P2_WINNING_SHOTS[0]),
+                    ShotChosen(P2_WINNING_SHOTS[0]),
                     bad,
                     bad,
-                ) + answeredPositionList(P2_WINNING_SHOTS.drop(1)),
+                ) + chosenShotList(P2_WINNING_SHOTS.drop(1)),
                 results = listOf(Failed),
             ),
         )
@@ -105,7 +101,7 @@ class GameOnShotResultTest {
 
     @Test
     fun `TimedOut in onShotResult of the winning shot still wins and counts the shot`() {
-        val results = List(4) { fine } + TimedOut
+        val results = List(4) { Done } + TimedOut
 
         val game = gameWithResults(results)
         val result = game.play()
@@ -119,7 +115,7 @@ class GameOnShotResultTest {
 
     @Test
     fun `Failed in onShotResult of the winning shot still wins and counts the shot`() {
-        val results = List(4) { fine } + Failed
+        val results = List(4) { Done } + Failed
 
         val game = gameWithResults(results)
         val result = game.play()
@@ -132,7 +128,7 @@ class GameOnShotResultTest {
 
     @Test
     fun `TimedOut in onShotResult after a SUNK that is not the last one loses`() {
-        val game = gameWithResults(listOf(fine, fine, TimedOut))
+        val game = gameWithResults(listOf(Done, Done, TimedOut))
 
         val result = game.play()
 
@@ -146,10 +142,10 @@ class GameOnShotResultTest {
     @Test
     fun `TimedOut from onShotResult of the second shooter on a non-winning shot loses, the first shooter wins`() {
         for (draw in Draw.entries) {
-            val first = firstShooterOf(draw)
+            val first: PlayerId = firstShooterOf(draw)
             val game = secondShooterTestGame(
                 draw,
-                shots = answeredPositionList(winningShotListOf(first.opponent)),
+                shots = chosenShotList(winningShotListOf(first.opponent)),
                 results = listOf(TimedOut),
             )
 

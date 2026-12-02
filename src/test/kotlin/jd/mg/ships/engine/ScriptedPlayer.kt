@@ -1,6 +1,5 @@
 package jd.mg.ships.engine
 
-import jd.mg.ships.engine.Answer.Answered
 import jd.mg.ships.rules.PlayerId
 import jd.mg.ships.rules.PlayerId.PLAYER_1
 import jd.mg.ships.rules.PlayerId.PLAYER_2
@@ -16,7 +15,7 @@ import kotlin.random.Random
 
 /** One entry of the shared call log: a call to a player, a use of the random source or an emitted event. */
 internal sealed interface Call {
-    data class PlaceShip(val player: PlayerId, val ownFleet: List<ShipPlacement>, val remainingShipSizes: List<Int>) :
+    data class ChooseShip(val player: PlayerId, val ownFleet: List<ShipPlacement>, val remainingShipSizes: List<Int>) :
         Call
 
     data class ChooseShot(val player: PlayerId, val availablePositions: List<Position>) : Call
@@ -32,27 +31,27 @@ internal sealed interface Call {
 internal class ScriptedPlayer(
     private val id: PlayerId,
     private val callLog: MutableList<Call>,
-    placements: List<Answer<ShipPlacement>>,
-    shots: List<Answer<Position>>,
-    results: List<Answer<Unit>>,
+    placements: List<ShipAnswer>,
+    shots: List<ShotAnswer>,
+    results: List<ReportAnswer>,
 ) : Player {
     private val placementQueue = ArrayDeque(placements)
     private val shotQueue = ArrayDeque(shots)
     private val resultQueue = ArrayDeque(results)
 
-    override fun placeShip(ownFleet: List<ShipPlacement>, remainingShipSizes: List<Int>): Answer<ShipPlacement> {
-        callLog += Call.PlaceShip(id, ownFleet.toList(), remainingShipSizes.toList())
-        return placementQueue.removeFirstOrNull() ?: throw AssertionError("unexpected call placeShip of $id")
+    override fun chooseShip(ownFleet: List<ShipPlacement>, remainingShipSizes: List<Int>): ShipAnswer {
+        callLog += Call.ChooseShip(id, ownFleet.toList(), remainingShipSizes.toList())
+        return placementQueue.removeFirstOrNull() ?: throw AssertionError("unexpected call chooseShip of $id")
     }
 
-    override fun chooseShot(availablePositions: List<Position>): Answer<Position> {
+    override fun chooseShot(availablePositions: List<Position>): ShotAnswer {
         callLog += Call.ChooseShot(id, availablePositions.toList())
         return shotQueue.removeFirstOrNull() ?: throw AssertionError("unexpected call chooseShot of $id")
     }
 
-    override fun onShotResult(shot: Shot): Answer<Unit> {
+    override fun onShotResult(shot: Shot): ReportAnswer {
         callLog += Call.OnShotResult(id, shot)
-        return resultQueue.removeFirstOrNull() ?: Answered(Unit)
+        return resultQueue.removeFirstOrNull() ?: Done
     }
 }
 
@@ -68,9 +67,9 @@ internal class FixedBitsRandom(private val draw: Draw, private val callLog: Muta
 
 /** The answers of one player, in the order in which its calls come. */
 internal data class Script(
-    val placements: List<Answer<ShipPlacement>>,
-    val shots: List<Answer<Position>>,
-    val results: List<Answer<Unit>> = emptyList(),
+    val placements: List<ShipAnswer>,
+    val shots: List<ShotAnswer>,
+    val results: List<ReportAnswer> = emptyList(),
 )
 
 internal fun pos(x: Int, y: Int) = Position(x, y)
@@ -78,9 +77,9 @@ internal fun pos(x: Int, y: Int) = Position(x, y)
 internal fun ship(size: Int, x: Int, y: Int, direction: Direction = HORIZONTAL) =
     ShipPlacement(size, Position(x, y), direction)
 
-internal fun answeredShipList(shipList: List<ShipPlacement>): List<Answer<ShipPlacement>> = shipList.map(::Answered)
+internal fun chosenShipList(shipList: List<ShipPlacement>): List<ShipAnswer> = shipList.map(::ShipChosen)
 
-internal fun answeredPositionList(positionList: List<Position>): List<Answer<Position>> = positionList.map(::Answered)
+internal fun chosenShotList(positionList: List<Position>): List<ShotAnswer> = positionList.map(::ShotChosen)
 
 /** 4 x 2 board, two ships of size 2: small, non-square, and a corner touch is possible. */
 internal val SMALL_CONFIG = RulesConfig(boardWidth = 4, boardHeight = 2, fleet = listOf(2, 2))
@@ -132,15 +131,15 @@ internal val OFF_BOARD_SHOT = pos(9, 9)
 internal val OFF_BOARD_SHIP = ship(2, 3, 0, HORIZONTAL)
 
 internal fun p1Script(
-    placements: List<Answer<ShipPlacement>> = answeredShipList(FLEET_1),
-    shots: List<Answer<Position>> = answeredPositionList(P1_WINNING_SHOTS),
-    results: List<Answer<Unit>> = emptyList(),
+    placements: List<ShipAnswer> = chosenShipList(FLEET_1),
+    shots: List<ShotAnswer> = chosenShotList(P1_WINNING_SHOTS),
+    results: List<ReportAnswer> = emptyList(),
 ) = Script(placements, shots, results)
 
 internal fun p2Script(
-    placements: List<Answer<ShipPlacement>> = answeredShipList(FLEET_2),
-    shots: List<Answer<Position>> = answeredPositionList(P2_WINNING_SHOTS),
-    results: List<Answer<Unit>> = emptyList(),
+    placements: List<ShipAnswer> = chosenShipList(FLEET_2),
+    shots: List<ShotAnswer> = chosenShotList(P2_WINNING_SHOTS),
+    results: List<ReportAnswer> = emptyList(),
 ) = Script(placements, shots, results)
 
 internal fun winningShotListOf(player: PlayerId): List<Position> =
@@ -148,8 +147,8 @@ internal fun winningShotListOf(player: PlayerId): List<Position> =
 
 internal fun scriptOf(
     player: PlayerId,
-    shots: List<Answer<Position>> = answeredPositionList(winningShotListOf(player)),
-    results: List<Answer<Unit>> = emptyList(),
+    shots: List<ShotAnswer> = chosenShotList(winningShotListOf(player)),
+    results: List<ReportAnswer> = emptyList(),
 ) = if (player == PLAYER_1) p1Script(shots = shots, results = results) else p2Script(shots = shots, results = results)
 
 /** The player that shoots first under [draw], read from a complete default game. */
@@ -161,15 +160,15 @@ internal fun firstShooterOf(draw: Draw): PlayerId = TestGame(draw = draw).also {
  */
 internal fun secondShooterTestGame(
     draw: Draw,
-    shots: List<Answer<Position>>,
-    results: List<Answer<Unit>> = emptyList(),
+    shots: List<ShotAnswer>,
+    results: List<ReportAnswer> = emptyList(),
 ): TestGame {
-    val first = firstShooterOf(draw)
-    val scripts = mapOf(first to scriptOf(first), first.opponent to scriptOf(first.opponent, shots, results))
+    val first: PlayerId = firstShooterOf(draw)
+    val scriptMap = mapOf(first to scriptOf(first), first.opponent to scriptOf(first.opponent, shots, results))
     return TestGame(
         draw = draw,
-        player1Script = scripts.getValue(PLAYER_1),
-        player2Script = scripts.getValue(PLAYER_2),
+        player1Script = scriptMap.getValue(PLAYER_1),
+        player2Script = scriptMap.getValue(PLAYER_2),
     )
 }
 
@@ -206,7 +205,7 @@ internal class TestGame(
         ScriptedPlayer(id, callLog, script.placements, script.shots, script.results)
 
     private fun callPlayer(call: Call): PlayerId? = when (call) {
-        is Call.PlaceShip -> call.player
+        is Call.ChooseShip -> call.player
         is Call.ChooseShot -> call.player
         is Call.OnShotResult -> call.player
         else -> null

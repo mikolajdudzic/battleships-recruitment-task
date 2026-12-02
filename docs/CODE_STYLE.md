@@ -8,6 +8,9 @@ convention.
 
 - A function that returns a `List` has a name ending in `List` (`shipCellList`, `edgeNeighbourList`),
   so the return type is visible at the call site.
+- A `Map` has a name ending in `Map` (`fleetMap`, `shotCountMap`), for the same reason.
+- A local `val` whose type is not obvious from the right-hand side is written with its type
+  (`val fleet: FleetPlacement = fleetMap.getValue(id)`), so a reader sees it without the IDE.
 
 ## Design
 
@@ -15,6 +18,10 @@ convention.
   to every function.
 - Do not mutate a collection to build a result. Prefer a new value (`fold`, `minus`, `map`)
   over `toMutableList()` and `remove`.
+- Keep the syntax easy to read: no generic functions or classes of our own (`<T : Any>`) and no
+  function-typed parameters on the functions of the game loop (`ask: () -> Answer`). Prefer a few
+  concrete types and a short loop, even when it repeats a few lines. The one exception is the event
+  listener of `Game`, `(GameEvent) -> Unit` (ADR 0004).
 - Do not nest collection or scope functions (`any`, `map`, `flatMap`, `let`) inside each other.
   Name the intermediate result in a `val`, or move the inner step to a small function.
 
@@ -35,5 +42,6 @@ convention.
 
 ## Not enforced by a tool
 
-- Naming of list-returning functions, the rule against mutating collections, the nesting rule
-  (it applies to tests too) and the blank lines around `val` are review conventions.
+- Naming of list-returning functions and `Map` names, explicit types of non-obvious locals, the rule
+  against mutating collections, the nesting rule (it applies to tests too), the ban on our own generics
+  and function-typed parameters, and the blank lines around `val` are review conventions.

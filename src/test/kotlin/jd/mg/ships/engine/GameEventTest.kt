@@ -1,6 +1,5 @@
 package jd.mg.ships.engine
 
-import jd.mg.ships.engine.Answer.Answered
 import jd.mg.ships.rules.PlayerId.PLAYER_1
 import jd.mg.ships.rules.PlayerId.PLAYER_2
 import jd.mg.ships.rules.RulesConfig
@@ -38,8 +37,8 @@ class GameEventTest {
     @Test
     fun `no player is called after GameOver when the game ends by a forfeit`() {
         val game = TestGame(
-            player1Script = p1Script(shots = listOf(Answer.TimedOut)),
-            player2Script = p2Script(shots = listOf(Answer.TimedOut)),
+            player1Script = p1Script(shots = listOf(TimedOut)),
+            player2Script = p2Script(shots = listOf(TimedOut)),
         )
 
         val result = game.play()
@@ -64,14 +63,14 @@ class GameEventTest {
         val config = RulesConfig(boardWidth = 5, boardHeight = 3, fleet = listOf(2))
         val fleet1 = ship(2, 0, 0)
         val fleet2 = ship(2, 3, 2)
-        val shots1 = listOf(Answered(pos(3, 2)), Answered(pos(4, 2)))
-        val shots2 = listOf(Answered(pos(2, 2)), Answered(pos(0, 0)))
+        val shots1 = listOf(ShotChosen(pos(3, 2)), ShotChosen(pos(4, 2)))
+        val shots2 = listOf(ShotChosen(pos(2, 2)), ShotChosen(pos(0, 0)))
         for (draw in Draw.entries) {
             val game = TestGame(
                 config = config,
                 draw = draw,
-                player1Script = p1Script(placements = listOf(Answered(fleet1)), shots = shots1),
-                player2Script = p2Script(placements = listOf(Answered(fleet2)), shots = shots2),
+                player1Script = p1Script(placements = listOf(ShipChosen(fleet1)), shots = shots1),
+                player2Script = p2Script(placements = listOf(ShipChosen(fleet2)), shots = shots2),
             )
 
             game.play()

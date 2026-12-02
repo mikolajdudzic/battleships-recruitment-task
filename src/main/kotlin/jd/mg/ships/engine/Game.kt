@@ -1,14 +1,13 @@
 package jd.mg.ships.engine
 
 import jd.mg.ships.rules.FleetPlacement
-import jd.mg.ships.rules.PlacementValidation
 import jd.mg.ships.rules.PlayerId
 import jd.mg.ships.rules.PlayerId.PLAYER_1
 import jd.mg.ships.rules.PlayerId.PLAYER_2
 import jd.mg.ships.rules.RulesConfig
 import jd.mg.ships.rules.TargetBoard
 import jd.mg.ships.tournament.api.Position
-import jd.mg.ships.tournament.api.ShipPlacement
+import jd.mg.ships.tournament.api.Shot
 import kotlin.random.Random
 
 /**
@@ -16,7 +15,7 @@ import kotlin.random.Random
  *
  * - Placement: player 1 places the whole fleet, then player 2 (spec 3.3, 4).
  * - After `Failed` or a rule-invalid answer the same player is asked again, with equal arguments computed fresh.
- * - `TimedOut` on `placeShip` or `chooseShot` forfeits at once.
+ * - `TimedOut` on `chooseShip` or `chooseShot` forfeits at once.
  * - `maxConsecutiveInvalidMoves` consecutive invalid answers forfeit; any valid move resets the count.
  * - The first shooter is drawn once from [random] after both fleets are complete; [random] is used nowhere else.
  * - After every valid shot, whatever its result, the turn passes to `shooter.opponent`.
@@ -33,44 +32,51 @@ internal class Game(
     private val random: Random,
     private val listener: (GameEvent) -> Unit,
 ) {
-    private val validation = PlacementValidation(config)
-    private val fleets: Map<PlayerId, FleetPlacement> = PlayerId.entries.associateWith { FleetPlacement(config) }
-    private var shotCounts: Map<PlayerId, Int> = PlayerId.entries.associateWith { 0 }
+    private val playerMap: Map<PlayerId, Player> = mapOf(PLAYER_1 to player1, PLAYER_2 to player2)
+    private val fleetMap: Map<PlayerId, FleetPlacement> = PlayerId.entries.associateWith { FleetPlacement(config) }
+    private var shotCountMap: Map<PlayerId, Int> = PlayerId.entries.associateWith { 0 }
 
     /** Plays the game to the end and returns the result that `GameOver` also carries. */
     fun play(): GameResult {
-        val ending = placeFleet(PLAYER_1) ?: placeFleet(PLAYER_2) ?: shootUntilEnd()
+        // Player 2 places only if player 1 did not forfeit; an ending exists only when a player forfeited.
+        val placementEnding: Ending? = placeFleet(PLAYER_1) ?: placeFleet(PLAYER_2)
+        val ending: Ending = placementEnding ?: shootUntilEnd()
 
         return finish(ending)
     }
 
     /**
-     * Asks [id] for ships until its fleet is complete (spec 3.3) and emits `ShipPlaced` per accepted ship.
+     * Asks [id] for ships until its fleet is complete (spec 3.3).
      * Returns the ending if [id] forfeits, or `null` when the fleet is complete.
      */
-    private tailrec fun placeFleet(id: PlayerId): Ending? {
-        val fleet = fleets.getValue(id)
+    private fun placeFleet(id: PlayerId): Ending? {
+        val fleet: FleetPlacement = fleetMap.getValue(id)
 
-        if (fleet.isComplete) return null
+        while (!fleet.isComplete) {
+            val result: PlacementResult = placeNextShip(id, fleet)
 
-        val outcome = requestMove(
-            ask = { playerOf(id).placeShip(fleet.accepted, fleet.remainingShipSizes) },
-            isValid = { ship -> validation.validatePlacement(fleet.accepted, ship) },
-        )
-
-        return when (outcome) {
-            is MoveOutcome.Forfeit -> Ending(id.opponent, outcome.reason)
-            is MoveOutcome.Accepted -> {
-                accept(id, fleet, outcome.value)
-                placeFleet(id)
-            }
+            if (result is PlacementResult.Forfeit) return Ending(id.opponent, result.reason)
         }
+        return null
     }
 
-    /** Adds the already validated [ship] to [fleet] and reports it. */
-    private fun accept(id: PlayerId, fleet: FleetPlacement, ship: ShipPlacement) {
-        check(fleet.place(ship)) { "A validated ship was rejected: $ship" }
-        listener(GameEvent.ShipPlaced(id, ship))
+    /**
+     * Asks [id] for one ship and adds it to [fleet] (`ShipPlaced`), asking again after an invalid answer.
+     * Returns [PlacementResult.Accepted], or [PlacementResult.Forfeit] with the reason why [id] loses.
+     */
+    private fun placeNextShip(id: PlayerId, fleet: FleetPlacement): PlacementResult {
+        val player: Player = playerMap.getValue(id)
+
+        repeat(config.maxConsecutiveInvalidMoves) {
+            val answer: ShipAnswer = player.chooseShip(fleet.accepted, fleet.remainingShipSizes)
+
+            if (answer is TimedOut) return PlacementResult.Forfeit(EndReason.TIMEOUT)
+            if (answer is ShipChosen && fleet.place(answer.placement)) {
+                listener(GameEvent.ShipPlaced(id, answer.placement))
+                return PlacementResult.Accepted
+            }
+        }
+        return PlacementResult.Forfeit(EndReason.INVALID_MOVES)
     }
 
     /**
@@ -78,27 +84,31 @@ internal class Game(
      * and the turn passes to `shooter.opponent` after every valid shot until a turn ends the game.
      */
     private fun shootUntilEnd(): Ending {
-        val boards = PlayerId.entries.associateWith { TargetBoard(config, fleets.getValue(it).accepted) }
-        val firstShooter = drawFirstShooter()
+        val boardMap: Map<PlayerId, TargetBoard> =
+            PlayerId.entries.associateWith { TargetBoard(config, fleetMap.getValue(it).accepted) }
+        val firstShooter: PlayerId = drawFirstShooter()
 
         return generateSequence(firstShooter) { it.opponent }
-            .firstNotNullOf { shooter -> takeTurn(shooter, boards.getValue(shooter.opponent)) }
+            .firstNotNullOf { shooter -> takeTurn(shooter, boardMap.getValue(shooter.opponent)) }
     }
 
     /** The only use of [random] (spec 4, step 2). */
     private fun drawFirstShooter(): PlayerId = PlayerId.entries.random(random)
 
-    /** One turn of [shooter] at the opponent's [board]; returns the ending if the turn ends the game. */
+    /**
+     * One turn of [shooter] at the opponent's [board]: asks for a shot until a valid one is fired.
+     * Returns the ending if the turn ends the game, otherwise `null`.
+     */
     private fun takeTurn(shooter: PlayerId, board: TargetBoard): Ending? {
-        val outcome = requestMove(
-            ask = { playerOf(shooter).chooseShot(board.unshotPositionList()) },
-            isValid = board::isValidShot,
-        )
+        repeat(config.maxConsecutiveInvalidMoves) {
+            val answer: ShotAnswer = playerMap.getValue(shooter).chooseShot(board.unshotPositionList())
 
-        return when (outcome) {
-            is MoveOutcome.Forfeit -> Ending(shooter.opponent, outcome.reason)
-            is MoveOutcome.Accepted -> fire(shooter, board, outcome.value)
+            if (answer is ShotChosen && board.isValidShot(answer.position)) {
+                return fire(shooter, board, answer.position)
+            }
+            if (answer is TimedOut) return Ending(shooter.opponent, EndReason.TIMEOUT)
         }
+        return Ending(shooter.opponent, EndReason.INVALID_MOVES)
     }
 
     /**
@@ -107,39 +117,18 @@ internal class Game(
      * and `Failed` is ignored (spec 6).
      */
     private fun fire(shooter: PlayerId, board: TargetBoard, position: Position): Ending? {
-        val shot = board.shoot(position)
+        val shot: Shot = board.shoot(position)
+        val shotCount: Int = shotCountMap.getValue(shooter) + 1
 
-        shotCounts += shooter to shotCounts.getValue(shooter) + 1
+        shotCountMap = shotCountMap + (shooter to shotCount)
         listener(GameEvent.ShotFired(shooter, shot))
 
-        val report = playerOf(shooter).onShotResult(shot)
+        val report: ReportAnswer = playerMap.getValue(shooter).onShotResult(shot)
 
         return when {
             board.isFleetSunk -> Ending(shooter, EndReason.FLEET_SUNK)
-            report is Answer.TimedOut -> Ending(shooter.opponent, EndReason.TIMEOUT)
+            report is TimedOut -> Ending(shooter.opponent, EndReason.TIMEOUT)
             else -> null
-        }
-    }
-
-    /**
-     * The only place of the invalid-move and timeout rules (spec 6): calls [ask] until it answers a value
-     * that passes [isValid]. `TimedOut` forfeits at once; `Failed` and rule-invalid answers are counted,
-     * and `maxConsecutiveInvalidMoves` of them in a row forfeit. [ask] must compute its arguments fresh.
-     * The counter [invalid] starts at zero for every move.
-     */
-    private tailrec fun <T : Any> requestMove(
-        ask: () -> Answer<T>,
-        isValid: (T) -> Boolean,
-        invalid: Int = 0,
-    ): MoveOutcome<T> {
-        val answer = ask()
-        val next = invalid + 1
-
-        return when {
-            answer is Answer.TimedOut -> MoveOutcome.Forfeit(EndReason.TIMEOUT)
-            answer is Answer.Answered && isValid(answer.value) -> MoveOutcome.Accepted(answer.value)
-            next >= config.maxConsecutiveInvalidMoves -> MoveOutcome.Forfeit(EndReason.INVALID_MOVES)
-            else -> requestMove(ask, isValid, next)
         }
     }
 
@@ -148,28 +137,23 @@ internal class Game(
         val result = GameResult(
             winner = ending.winner,
             endReason = ending.reason,
-            player1ShotCount = shotCounts.getValue(PLAYER_1),
-            player2ShotCount = shotCounts.getValue(PLAYER_2),
-            player1Fleet = fleets.getValue(PLAYER_1).accepted,
-            player2Fleet = fleets.getValue(PLAYER_2).accepted,
+            player1ShotCount = shotCountMap.getValue(PLAYER_1),
+            player2ShotCount = shotCountMap.getValue(PLAYER_2),
+            player1Fleet = fleetMap.getValue(PLAYER_1).accepted,
+            player2Fleet = fleetMap.getValue(PLAYER_2).accepted,
         )
 
         listener(GameEvent.GameOver(result))
         return result
     }
 
-    private fun playerOf(id: PlayerId): Player = when (id) {
-        PLAYER_1 -> player1
-        PLAYER_2 -> player2
-    }
-
     /** How the game ended, before the result is built. */
     private data class Ending(val winner: PlayerId, val reason: EndReason)
 
-    /** The outcome of one move request: a valid answer or a forfeit. */
-    private sealed interface MoveOutcome<out T : Any> {
-        data class Accepted<T : Any>(val value: T) : MoveOutcome<T>
+    /** The result of asking a player for one ship: it was accepted, or the player forfeits. */
+    private sealed interface PlacementResult {
+        data object Accepted : PlacementResult
 
-        data class Forfeit(val reason: EndReason) : MoveOutcome<Nothing>
+        data class Forfeit(val reason: EndReason) : PlacementResult
     }
 }
