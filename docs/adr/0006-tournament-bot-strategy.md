@@ -78,7 +78,8 @@ Hunt/target with a probability density. It is a standard technique; the page onl
 4. **Target** (an unsunk hit exists): count only the placements that cover at least one unsunk
    hit. Two hits fix the axis and the drop rule finishes the ship without a state machine. After
    `SUNK` the sunk cells and their edge neighbours leave the density; other hits stay unsunk. If
-   no placement covers an unsunk hit (an inconsistent state), use the hunt density.
+   no placement covers an unsunk hit (an inconsistent state), or none of the placements that do has an
+   available cell, use the hunt density. The target density is `DensityMap.targetCountMap`.
 5. **Retry.** A `chooseShot` call is a retry when the last answer is still in
    `availablePositions` (spec 7: `availablePositions` overrides what the bot remembers; this
    agrees with "no `onShotResult` in between" under our engine and survives a lost
@@ -96,7 +97,7 @@ All in `jd.mg.ships.bot`, depending only on `tournament.api` and the stdlib: `To
 `Bot`, public no-argument constructor), `BotBoard` (width and height as constructor parameters
 that default to the constants of ADR 0002, so tests can use a 6 x 4 board; **one** neighbour
 function, used by the planner and the density, so a rule change is one edit), `PlacementPlanner`,
-`ShotKnowledge`, `DensityMap` and `ShotChooser` (hunt and the retry rule of shooting). The class
+`ShotKnowledge`, `DensityMap` and `ShotChooser` (hunt, target and the retry rule of shooting). The class
 name `jd.mg.ships.bot.TournamentBot` is D10.
 
 - **7a:** the agreement test of the `BotBoard` constants against `RulesConfig.DEFAULT`, the plan with
