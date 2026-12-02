@@ -32,7 +32,10 @@ architectural). Statements not marked are taken from the sources.
 - TASK.md says the technical interview includes a live change in the code.
   **[Interpretation]** It may well be a change of a rule (board width or height, fleet, a
   limit), so each rule, such as "corner touch is allowed" or "the turn passes after every
-  valid shot", lives in exactly one function.
+  valid shot", lives in exactly one function. The one exception is the retry rule for invalid
+  moves and timeouts (section 6): it is a short loop, written once for placement and once for
+  shooting, and the limit comes from the configuration, so changing it is still one
+  configuration change.
 
 ## 2. Fleet
 

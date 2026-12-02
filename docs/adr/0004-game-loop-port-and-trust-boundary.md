@@ -35,7 +35,7 @@ likely target of a live change in the interview (invalid-move limit, retryable t
   from zero. `onShotResult` is not a move and is never retried.
 - **First shooter.** Drawn once from the injected `Random`, in one function, after both fleets are
   complete. `Game` uses `Random` for nothing else.
-- **Events.** `Game` reports perspective-neutral events to a `(GameEvent) -> Unit` listener,
+- **Events.** `Game` reports perspective-neutral events to a `GameListener` (a `fun interface` with one method, `onEvent`),
   synchronously, when each fact is decided: `ShipPlaced(player, ship)` per accepted ship,
   `ShotFired(shooter, shot)` per valid shot, and `GameOver(result)` once, last. A valid shot is counted
   and `ShotFired` emitted before `onShotResult` is called. `GameOver` carries the `GameResult` that
@@ -85,6 +85,11 @@ The trust boundary, rule validity in `Game`, the single draw and the order of ev
 
 One decision did change: the invalid-move and timeout rule is no longer in a single function but is
 written once per phase (`placeNextShip` and `takeTurn`), which is an exception to the "one rule, one
-function" guideline of spec section 1, chosen by the owner for readability. Making a timeout retryable now
+function" guideline of spec section 1, chosen by the owner for readability; spec section 1 now names this
+exception. Making a timeout retryable now
 means deleting one `TimedOut` line in each of the two loops, plus the single-worker-thread caveat for the
-bot guard. `detekt.yml` allows three `return`s per function because a retry loop has one exit per outcome.
+bot guard. The two loops have three `return`s (detekt allows two), so they carry a `@Suppress("ReturnCount")` with the reason.
+
+A second follow-up replaced the `(GameEvent) -> Unit` listener with the `GameListener` `fun interface`, so
+the game code has no function-typed parameter at all, and made `takeTurn` check `TimedOut` first, like
+`placeNextShip`.
