@@ -9,6 +9,8 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
+import kotlin.time.TimedValue
+import kotlin.time.measureTimedValue
 
 /**
  * Real-time tests of the hard deadline (spec 6, ADR 0005): short limits, a latch instead of a sleep, the latch
@@ -19,6 +21,7 @@ class GuardedBotHangTest {
     private val grace = 100.milliseconds
     private val generousBound = 2.seconds
     private val spinBound = 10.seconds
+    private val interruptTestLimit = 10.seconds
 
     private fun guardOf(bot: HangBot) = GuardedBot(bot, limit, TimeSource.Monotonic, grace)
 
@@ -94,10 +97,12 @@ class GuardedBotHangTest {
             assertTrue(bot.entered.await(5, TimeUnit.SECONDS))
             assertEquals(1, bot.callCount)
 
-            val later = guard.callAll()
+            // Three calls that queued behind the hung one would each wait out the deadline (about 600 ms).
+            val later: TimedValue<ThreeAnswers> = measureTimedValue { guard.callAll() }
 
-            assertEquals(ThreeAnswers(TimedOut, TimedOut, TimedOut), later)
+            assertEquals(ThreeAnswers(TimedOut, TimedOut, TimedOut), later.value)
             assertEquals(1, bot.callCount)
+            assertTrue(later.duration < limit, "later calls must answer at once, took ${later.duration}")
         } finally {
             release.countDown()
         }
@@ -170,7 +175,10 @@ class GuardedBotHangTest {
         try {
             interrupter.start()
 
-            assertFailsWith<InterruptedException> { guardOf(bot).chooseShot(ARG_POSITIONS) }
+            // A long limit, so the interrupt always arrives before the deadline, however loaded the machine is.
+            val guard = GuardedBot(bot, interruptTestLimit, TimeSource.Monotonic, grace)
+
+            assertFailsWith<InterruptedException> { guard.chooseShot(ARG_POSITIONS) }
 
             assertTrue(Thread.interrupted(), "the interrupt flag must be restored")
         } finally {
