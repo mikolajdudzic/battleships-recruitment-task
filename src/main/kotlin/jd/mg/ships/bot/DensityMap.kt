@@ -12,21 +12,13 @@ internal class DensityMap {
      * For every unsunk ship, counted by how many of each size remain, and every placement that is possible, one is
      * added to each cell it covers. Cells with count 0 are absent from the map.
      */
-    fun countMap(knowledge: ShotKnowledge): Map<Position, Int> {
-        val shipCountMap: Map<Int, Int> = knowledge.remainingSizeList.groupingBy { it }.eachCount()
-        val countMapList: List<Map<Position, Int>> = shipCountMap.map { (size, count) ->
-            countMap(knowledge, size).mapValues { it.value * count }
-        }
-
-        return countMapList.flatMap { it.entries }.groupingBy { it.key }.fold(0) { sum, entry -> sum + entry.value }
-    }
+    fun countMap(knowledge: ShotKnowledge): Map<Position, Int> = weightedCountMap(knowledge, hitCovering = false)
 
     /**
      * The target density of ADR 0006: like [countMap], but only the possible placements that cover at least one unsunk
      * hit are counted. The map is empty when there is no unsunk hit or no possible placement covers one.
      */
-    @Suppress("UnusedParameter") // skeleton: removed with the logic
-    fun targetCountMap(knowledge: ShotKnowledge): Map<Position, Int> = TODO()
+    fun targetCountMap(knowledge: ShotKnowledge): Map<Position, Int> = weightedCountMap(knowledge, hitCovering = true)
 
     /**
      * A placement is possible unless it lies off the board, covers a blocked cell, or one of its cells is
@@ -45,11 +37,28 @@ internal class DensityMap {
     private fun touchesUncoveredHit(cellList: List<Position>, knowledge: ShotKnowledge): Boolean =
         cellList.flatMap(knowledge.board::edgeNeighbourList).any { it in knowledge.unsunkHitSet && it !in cellList }
 
-    /** How many possible placements of one ship of [size] cover each cell. */
-    private fun countMap(knowledge: ShotKnowledge, size: Int): Map<Position, Int> {
-        val possibleList: List<ShipPlacement> =
-            knowledge.board.placementList(size).filter { isPossible(it, knowledge) }
+    private fun weightedCountMap(knowledge: ShotKnowledge, hitCovering: Boolean): Map<Position, Int> {
+        val shipCountMap: Map<Int, Int> = knowledge.remainingSizeList.groupingBy { it }.eachCount()
+        val countMapList: List<Map<Position, Int>> = shipCountMap.map { (size, count) ->
+            countMap(knowledge, size, hitCovering).mapValues { it.value * count }
+        }
 
-        return possibleList.flatMap(knowledge.board::shipCellList).groupingBy { it }.eachCount()
+        return countMapList.flatMap { it.entries }.groupingBy { it.key }.fold(0) { sum, entry -> sum + entry.value }
     }
+
+    /**
+     * How many possible placements of one ship of [size] cover each cell; with [hitCovering] only the placements that
+     * cover an unsunk hit are counted.
+     */
+    private fun countMap(knowledge: ShotKnowledge, size: Int, hitCovering: Boolean): Map<Position, Int> {
+        val placementList: List<ShipPlacement> = knowledge.board.placementList(size)
+        val candidateList: List<ShipPlacement> =
+            if (hitCovering) placementList.filter { coversUnsunkHit(it, knowledge) } else placementList
+        val countedList: List<ShipPlacement> = candidateList.filter { isPossible(it, knowledge) }
+
+        return countedList.flatMap(knowledge.board::shipCellList).groupingBy { it }.eachCount()
+    }
+
+    private fun coversUnsunkHit(placement: ShipPlacement, knowledge: ShotKnowledge): Boolean =
+        knowledge.board.shipCellList(placement).any { it in knowledge.unsunkHitSet }
 }
