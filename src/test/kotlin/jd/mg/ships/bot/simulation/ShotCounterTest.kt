@@ -1,9 +1,15 @@
 package jd.mg.ships.bot.simulation
 
+import jd.mg.ships.baseline.RandomBot
+import jd.mg.ships.bot.BotBoard
+import jd.mg.ships.bot.ShotChooser
 import jd.mg.ships.rules.RulesConfig
+import jd.mg.ships.rules.TargetBoard
 import jd.mg.ships.tournament.api.Direction
 import jd.mg.ships.tournament.api.Position
 import jd.mg.ships.tournament.api.ShipPlacement
+import jd.mg.ships.tournament.api.Shot
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -57,6 +63,42 @@ class ShotCounterTest {
             assertTrue(random in fleetCellCount..boardCellCount, "random $random, seed $seed")
             assertEquals(density, ShotCounter.densityShotCount(smallConfig, fleet, seed), "seed $seed")
             assertEquals(random, ShotCounter.randomShotCount(smallConfig, fleet, seed), "seed $seed")
+        }
+    }
+
+    @Test
+    fun `the density shooter draws from its own stream, the seed xor the mask, not from the placement seed`() {
+        for (seed in 0 until SEED_COUNT) {
+            val fleet: List<ShipPlacement> = PlannerPlacementSource.fleetList(smallConfig, seed)
+            val stream = Random(seed xor ShotCounter.SHOOTER_STREAM_MASK)
+            val chooser =
+                ShotChooser(BotBoard(smallConfig.boardWidth, smallConfig.boardHeight), smallConfig.fleet, stream)
+            val target = TargetBoard(smallConfig, fleet)
+            var count = 0
+
+            while (!target.isFleetSunk) {
+                val shot: Shot = target.shoot(chooser.choose(target.unshotPositionList()))
+
+                chooser.record(shot)
+                count++
+            }
+            assertEquals(count, ShotCounter.densityShotCount(smallConfig, fleet, seed), "seed $seed")
+        }
+    }
+
+    @Test
+    fun `the random shooter draws from its own stream, the seed xor the mask`() {
+        for (seed in 0 until SEED_COUNT) {
+            val fleet: List<ShipPlacement> = PlannerPlacementSource.fleetList(smallConfig, seed)
+            val bot = RandomBot(smallConfig, Random(seed xor ShotCounter.SHOOTER_STREAM_MASK))
+            val target = TargetBoard(smallConfig, fleet)
+            var count = 0
+
+            while (!target.isFleetSunk) {
+                bot.onShotResult(target.shoot(bot.chooseShot(target.unshotPositionList())))
+                count++
+            }
+            assertEquals(count, ShotCounter.randomShotCount(smallConfig, fleet, seed), "seed $seed")
         }
     }
 

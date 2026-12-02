@@ -1,7 +1,9 @@
 package jd.mg.ships.bot.simulation
 
+import jd.mg.ships.rules.RulesConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
@@ -11,33 +13,36 @@ import kotlin.test.assertTrue
 class BotMatchSimulationTest {
     @Test
     fun `every game is played to a sunk fleet, with no forfeit and no invalid move`() {
-        assertEquals(GAME_COUNT, summary.gameCount)
-        assertEquals(0, summary.forfeitCount)
-        assertEquals(0, summary.invalidMoveCount)
+        assertEquals(GAME_COUNT, playedSummary.gameCount)
+        assertEquals(0, playedSummary.forfeitCount)
+        assertEquals(0, playedSummary.invalidMoveCount)
     }
 
     @Test
     fun `the win percentage is a share of the games`() {
-        assertEquals(100.0 * summary.botWinCount / GAME_COUNT, summary.botWinPercentage, 1e-9)
+        assertEquals(100.0 * playedSummary.botWinCount / GAME_COUNT, playedSummary.botWinPercentage, 1e-9)
     }
 
     @Test
     fun `the bot wins at least 95 percent of the games`() {
-        // A loss needs a random shooter to find all 30 ship cells before the density shooter does, i.e. within about
-        // 45 shots: the chance is about (0.45)^30, far below one game in a million, so even this bound is very safe.
-        assertTrue(summary.botWinPercentage >= MIN_WIN_PERCENTAGE, "${summary.botWinPercentage} %")
+        // A loss needs a random shooter to find all 30 ship cells before the density shooter finishes, i.e. within
+        // about 50 shots: the chance is about (0.5)^30, far below one game in a million, so even this bound is safe.
+        assertTrue(playedSummary.botWinPercentage >= MIN_WIN_PERCENTAGE, "${playedSummary.botWinPercentage} %")
     }
 
     @Test
     fun `the bot needs clearly fewer shots than a random shooter needs against the same fleets`() {
         assertTrue(
-            summary.botMeanShots < MAX_SHOT_RATIO * summary.randomMeanShots,
-            "bot ${summary.botMeanShots}, random ${summary.randomMeanShots}",
+            playedSummary.botMeanShots < MAX_SHOT_RATIO * playedSummary.randomMeanShots,
+            "bot ${playedSummary.botMeanShots}, random ${playedSummary.randomMeanShots}",
         )
     }
 
-    private val summary: MatchSummary
-        get() = playedSummary
+    @Test
+    fun `a board other than the one of the bot is rejected, the bot would place on its own board`() {
+        assertFailsWith<IllegalArgumentException> { BotMatchSimulation(RulesConfig(boardWidth = 8, boardHeight = 10)) }
+        assertFailsWith<IllegalArgumentException> { BotMatchSimulation(RulesConfig(boardWidth = 10, boardHeight = 8)) }
+    }
 
     private companion object {
         /** Played once for all tests of the class: a game costs a few milliseconds, but a thread pair each. */

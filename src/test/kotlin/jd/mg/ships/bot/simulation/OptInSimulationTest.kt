@@ -2,6 +2,7 @@ package jd.mg.ships.bot.simulation
 
 import org.junit.jupiter.api.Tag
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -17,27 +18,20 @@ class OptInSimulationTest {
     @Test
     fun `placement sources against the uniform planner, on paired seeds`() {
         val shifted = ShiftedSeedPlacementSource(PlannerPlacementSource, NULL_SEED_OFFSET)
+        val uniformList: List<Int> = comparison.shotCountList(PlannerPlacementSource, seedRange)
+        val edgeList: List<Int> = comparison.shotCountList(BorderBiasedPlacementSource.edgeHugging, seedRange)
+        val centreList: List<Int> = comparison.shotCountList(BorderBiasedPlacementSource.centreHugging, seedRange)
+        val shiftedList: List<Int> = comparison.shotCountList(shifted, seedRange)
+        val randomBotList: List<Int> = comparison.shotCountList(RandomBotPlacementSource, seedRange)
         val resultList: List<ComparisonResult> = listOf(
-            comparison.compare(
-                "edge hugging",
-                BorderBiasedPlacementSource.edgeHugging,
-                "uniform",
-                PlannerPlacementSource,
-                seedRange,
-            ),
-            comparison.compare(
-                "centre hugging",
-                BorderBiasedPlacementSource.centreHugging,
-                "uniform",
-                PlannerPlacementSource,
-                seedRange,
-            ),
-            comparison.compare("uniform", PlannerPlacementSource, "uniform, other seeds", shifted, seedRange),
-            comparison.compare("uniform", PlannerPlacementSource, "random bot", RandomBotPlacementSource, seedRange),
+            ComparisonResult("edge hugging", "uniform", seedRange, edgeList, uniformList),
+            ComparisonResult("centre hugging", "uniform", seedRange, centreList, uniformList),
+            ComparisonResult("uniform", "uniform, other seeds", seedRange, uniformList, shiftedList),
+            ComparisonResult("uniform", "random bot", seedRange, uniformList, randomBotList),
         )
 
         println(ComparisonReport.table(resultList))
-        assertTrue(resultList.first().statistics.isBetter(), "the calibration source must differ from uniform")
+        assertTrue(resultList.first().statistics.isAHidingBetter(), "the calibration source must differ from uniform")
     }
 
     @Test
@@ -50,7 +44,8 @@ class OptInSimulationTest {
                 "invalid moves ${summary.invalidMoveCount}, mean shots bot ${"%.2f".format(summary.botMeanShots)}, " +
                 "random bot needs ${"%.2f".format(summary.randomMeanShots)} on the same fleets",
         )
-        assertTrue(summary.forfeitCount == 0 && summary.invalidMoveCount == 0)
+        assertEquals(0, summary.forfeitCount)
+        assertEquals(0, summary.invalidMoveCount)
     }
 
     private companion object {

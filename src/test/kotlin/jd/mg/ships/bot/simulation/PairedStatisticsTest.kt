@@ -51,11 +51,11 @@ class PairedStatisticsTest {
         val positive = PairedStatistics(listOf(5, 1, 1, 1))
         val negative = PairedStatistics(listOf(-5, -1, -1, -1))
 
-        assertFalse(positive.isBetter())
-        assertFalse(positive.isWorse())
+        assertFalse(positive.isAHidingBetter())
+        assertFalse(positive.isBHidingBetter())
         assertEquals(Verdict.NO_SIGNIFICANT_DIFFERENCE, positive.verdict())
-        assertFalse(negative.isBetter())
-        assertFalse(negative.isWorse())
+        assertFalse(negative.isAHidingBetter())
+        assertFalse(negative.isBHidingBetter())
         assertEquals(Verdict.NO_SIGNIFICANT_DIFFERENCE, negative.verdict())
     }
 
@@ -66,8 +66,8 @@ class PairedStatisticsTest {
         val statistics = PairedStatistics(listOf(5, 1, 1, 2))
 
         assertEquals(2.3773, statistics.z, delta)
-        assertTrue(statistics.isBetter())
-        assertFalse(statistics.isWorse())
+        assertTrue(statistics.isAHidingBetter())
+        assertFalse(statistics.isBHidingBetter())
         assertEquals(Verdict.A_HIDES_BETTER, statistics.verdict())
     }
 
@@ -76,8 +76,8 @@ class PairedStatisticsTest {
         val statistics = PairedStatistics(listOf(-5, -1, -1, -2))
 
         assertEquals(-2.3773, statistics.z, delta)
-        assertFalse(statistics.isBetter())
-        assertTrue(statistics.isWorse())
+        assertFalse(statistics.isAHidingBetter())
+        assertTrue(statistics.isBHidingBetter())
         assertEquals(Verdict.B_HIDES_BETTER, statistics.verdict())
     }
 
@@ -86,8 +86,8 @@ class PairedStatisticsTest {
         for (differenceList in listOf(listOf(3, -1), listOf(-3, 1))) {
             val statistics = PairedStatistics(differenceList)
 
-            assertFalse(statistics.isBetter())
-            assertFalse(statistics.isWorse())
+            assertFalse(statistics.isAHidingBetter())
+            assertFalse(statistics.isBHidingBetter())
             assertEquals(Verdict.NO_SIGNIFICANT_DIFFERENCE, statistics.verdict())
         }
     }
@@ -100,8 +100,8 @@ class PairedStatisticsTest {
         assertEquals(0.0, statistics.standardDeviation)
         assertEquals(0.0, statistics.standardError)
         assertEquals(0.0, statistics.z)
-        assertFalse(statistics.isBetter())
-        assertFalse(statistics.isWorse())
+        assertFalse(statistics.isAHidingBetter())
+        assertFalse(statistics.isBHidingBetter())
         assertEquals(Verdict.NO_SIGNIFICANT_DIFFERENCE, statistics.verdict())
     }
 
@@ -112,9 +112,9 @@ class PairedStatisticsTest {
 
         assertEquals(0.0, positive.standardError)
         assertEquals(PairedStatistics.Z_LIMIT, positive.z)
-        assertTrue(positive.isBetter())
+        assertTrue(positive.isAHidingBetter())
         assertEquals(-PairedStatistics.Z_LIMIT, negative.z)
-        assertTrue(negative.isWorse())
+        assertTrue(negative.isBHidingBetter())
         assertTrue(positive.z.isFinite() && negative.z.isFinite())
     }
 

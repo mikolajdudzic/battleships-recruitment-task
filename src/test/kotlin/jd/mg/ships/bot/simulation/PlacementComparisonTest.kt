@@ -71,7 +71,7 @@ class PlacementComparisonTest {
         assertEquals(0.0, result.statistics.standardError)
         assertEquals(0.0, result.statistics.z)
         assertTrue(result.statistics.z.isFinite())
-        assertFalse(result.statistics.isBetter())
+        assertFalse(result.statistics.isAHidingBetter())
         assertEquals(Verdict.NO_SIGNIFICANT_DIFFERENCE, result.statistics.verdict())
     }
 
@@ -105,7 +105,7 @@ class PlacementComparisonTest {
     fun `calibration, a clearly different placement is significant, edge hugging hides better than uniform`() {
         val result: ComparisonResult = compareEdgeToUniform(0 until CALIBRATION_SEED_COUNT)
 
-        assertTrue(result.statistics.isBetter(), "z ${result.statistics.z}, mean ${result.statistics.mean}")
+        assertTrue(result.statistics.isAHidingBetter(), "z ${result.statistics.z}, mean ${result.statistics.mean}")
         assertEquals(Verdict.A_HIDES_BETTER, result.statistics.verdict())
     }
 

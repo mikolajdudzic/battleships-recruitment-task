@@ -24,10 +24,10 @@ internal class PairedStatistics(differenceList: List<Int>) {
     val z: Double = TODO()
 
     /** True when A hides better than B: the mean difference is positive and above two standard errors. */
-    fun isBetter(): Boolean = TODO()
+    fun isAHidingBetter(): Boolean = TODO()
 
     /** True when B hides better than A: the mean difference is negative and below minus two standard errors. */
-    fun isWorse(): Boolean = TODO()
+    fun isBHidingBetter(): Boolean = TODO()
 
     fun verdict(): Verdict = TODO()
 

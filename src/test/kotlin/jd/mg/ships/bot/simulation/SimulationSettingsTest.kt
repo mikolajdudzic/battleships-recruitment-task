@@ -12,14 +12,14 @@ class SimulationSettingsTest {
     }
 
     @Test
-    fun `a positive integer is the seed count`() {
+    fun `an integer of at least 2 is the seed count`() {
         assertEquals(250, SimulationSettings.seedCount("250"))
-        assertEquals(1, SimulationSettings.seedCount("1"))
+        assertEquals(2, SimulationSettings.seedCount("2"))
     }
 
     @Test
-    fun `anything else is rejected, so a typo does not silently measure with the default`() {
-        for (value in listOf("", "abc", "0", "-5", "10.5", " 20")) {
+    fun `anything else is rejected, 1 too (a paired statistic needs two seeds), so a typo does not use the default`() {
+        for (value in listOf("", "abc", "0", "1", "-5", "10.5", " 20")) {
             assertFailsWith<IllegalArgumentException>(value) { SimulationSettings.seedCount(value) }
         }
     }

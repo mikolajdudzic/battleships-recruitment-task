@@ -31,6 +31,9 @@ internal object ComparisonReport {
  * `./gradlew simulation -Pseeds=2000`; it prints a table. `./gradlew check` runs only small checks of the harness.
  */
 internal class PlacementComparison(private val config: RulesConfig = RulesConfig.DEFAULT) {
+    /** The shots our density shooter needs on the fleet of [source] for every seed of [seedRange]. */
+    fun shotCountList(source: PlacementSource, seedRange: IntRange): List<Int> = TODO()
+
     fun compare(
         nameA: String,
         sourceA: PlacementSource,
