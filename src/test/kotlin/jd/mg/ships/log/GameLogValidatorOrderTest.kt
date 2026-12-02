@@ -82,4 +82,13 @@ class GameLogValidatorOrderTest {
 
         assertOnlyProblem(TWO_SHIPS, text, TIME_DECREASES, 5)
     }
+
+    @Test
+    fun `a log that crosses midnight decreases in time because the stamps carry no date`() {
+        val text = logOf(BASE_EVENT_LIST)
+            .replace("12:00:00.00", "23:59:59.99")
+            .replace("12:00:00.01", "00:00:00.00")
+
+        assertOnlyProblem(TWO_SHIPS, text, TIME_DECREASES, 10)
+    }
 }

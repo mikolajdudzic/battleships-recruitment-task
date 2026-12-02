@@ -39,6 +39,11 @@ class GameLogValidatorFleetTest {
     }
 
     @Test
+    fun `a full game with one enemy-ship line dropped is only a fleet mismatch of the whole file`() {
+        assertOnlyProblem(TWO_SHIPS, logOf(removeEvent(BASE_EVENT_LIST, 11)), FLEET_MISMATCH, null)
+    }
+
+    @Test
     fun `enemy-ship lines after an incomplete fleet of player 1 are the only problem`() {
         val eventList = listOf(
             "place-ship: size=2 pos=(0,0) dir=horizontal",

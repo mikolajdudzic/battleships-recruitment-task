@@ -6,43 +6,56 @@ import jd.mg.ships.rules.TargetBoard
 import jd.mg.ships.tournament.api.Shot
 
 /**
- * Replays the shot lines against the other player's accepted fleet with the rules core (spec 8.1.3). The replayed
- * result, not the logged one, drives the game on, and the next shooter is the opponent of the last one (spec 4).
- * After a forfeit during placement a fleet is incomplete, so sinking it does not end the game.
+ * Replays [shotList] against the other player's accepted fleet with the rules core (spec 8.1.3), in file order.
+ * The replayed result, not the logged one, drives the game on, and each shot after the first belongs to the
+ * opponent of the shooter before it (spec 4). An incomplete fleet (a fleet mismatch) is not a whole fleet: the
+ * results of shots at it are not compared, and sinking its accepted ships does not end the game.
  */
-internal class ShotReplay(config: RulesConfig, fleets: LogFleets) {
-    private val player1Board = TargetBoard(config, fleets.player1Fleet)
-    private val player2Board = TargetBoard(config, fleets.player2Fleet)
-    private val canEndBySinking: Boolean = !fleets.isPlacementForfeit
-    private var nextShooter: PlayerId? = null
+internal class ShotReplay(config: RulesConfig, fleets: LogFleets, shotList: List<ShotEntry>) {
+    /** At most one problem per shot line, in file order. */
+    val problemList: List<LogProblem>
 
     /** The player who sank the whole complete fleet of the other one, or null when the replay sinks none. */
-    var winner: PlayerId? = null
-        private set
+    val winner: PlayerId?
 
-    /** At most one problem per shot line, in file order. */
-    fun problemList(shotList: List<ShotEntry>): List<LogProblem> = shotList.mapNotNull(::replay)
+    init {
+        val player1Board = TargetBoard(config, fleets.player1Fleet)
+        val player2Board = TargetBoard(config, fleets.player2Fleet)
+        var problems: List<LogProblem> = emptyList()
+        var sinker: PlayerId? = null
+        var previousShooter: PlayerId? = null
 
-    private fun replay(entry: ShotEntry): LogProblem? {
-        val expectedShooter: PlayerId? = nextShooter
-        val board: TargetBoard = if (entry.shooter == PlayerId.PLAYER_1) player2Board else player1Board
-        val kind: ProblemKind? = when {
-            winner != null -> ProblemKind.SHOT_AFTER_FINAL_SINK
-            !board.isValidShot(entry.position) -> ProblemKind.INVALID_SHOT
-            else -> shootProblem(entry, board, expectedShooter)
+        for (entry in shotList) {
+            val isAtPlayer2: Boolean = entry.shooter == PlayerId.PLAYER_1
+            val board: TargetBoard = if (isAtPlayer2) player2Board else player1Board
+            val isTargetComplete: Boolean = if (isAtPlayer2) fleets.isPlayer2Complete else fleets.isPlayer1Complete
+            val kind: ProblemKind? = when {
+                sinker != null -> ProblemKind.SHOT_AFTER_FINAL_SINK
+                !board.isValidShot(entry.position) -> ProblemKind.INVALID_SHOT
+                else -> shootProblem(entry, board, isTargetComplete, previousShooter)
+            }
+
+            if (sinker == null && isTargetComplete && board.isFleetSunk) sinker = entry.shooter
+            if (kind != null) problems = problems + LogProblem(entry.lineNumber, kind, "shot line breaks spec 8.1.3")
+            previousShooter = entry.shooter
         }
-
-        nextShooter = entry.shooter.opponent
-        return kind?.let { LogProblem(entry.lineNumber, it, "shot line breaks spec 8.1.3") }
+        problemList = problems
+        winner = sinker
     }
 
-    private fun shootProblem(entry: ShotEntry, board: TargetBoard, expectedShooter: PlayerId?): ProblemKind? {
+    /** Shoots [entry] at [board]; the logged result is compared only against a complete fleet. */
+    private fun shootProblem(
+        entry: ShotEntry,
+        board: TargetBoard,
+        isTargetComplete: Boolean,
+        previousShooter: PlayerId?,
+    ): ProblemKind? {
         val shot: Shot = board.shoot(entry.position)
+        val resultMatches: Boolean = shot.result == entry.result && shot.sunkShip?.size == entry.sunkShipSize
 
-        if (canEndBySinking && board.isFleetSunk) winner = entry.shooter
         return when {
-            expectedShooter != null && entry.shooter != expectedShooter -> ProblemKind.NOT_ALTERNATING
-            shot.result != entry.result || shot.sunkShip?.size != entry.sunkShipSize -> ProblemKind.WRONG_SHOT_RESULT
+            entry.shooter == previousShooter -> ProblemKind.NOT_ALTERNATING
+            isTargetComplete && !resultMatches -> ProblemKind.WRONG_SHOT_RESULT
             else -> null
         }
     }

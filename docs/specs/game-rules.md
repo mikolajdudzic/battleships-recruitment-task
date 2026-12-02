@@ -332,20 +332,26 @@ res        = "miss" | "hit" | "sunk ship-size=" n
 - **[Interpretation]** A ship that is invalid by 3.2, including a size that is not still to be
   placed (e.g. a third ship of size 2 in a fleet with two), is an invalid placement and is not
   accepted into its fleet. Fleets are complete when every configured ship is accepted.
-- **[Interpretation]** A forfeit during placement means that at least one accepted fleet is
-  incomplete. Then there are no shot lines; when player 1's fleet is incomplete the result is
-  `loss` and there are no `enemy-ship` lines; when only player 2's fleet is incomplete the
-  result is `win`. A log with no `place-ship` line and result `loss` is valid. Complete
-  fleets with no shot lines accept either result (a forfeit before the first shot).
-- **[Interpretation]** Outside a forfeit during placement, the `place-ship` lines and the
-  `enemy-ship` lines are each compared with the configured fleet as a multiset of sizes,
-  invalid ships included; a difference is a fleet mismatch of the whole file.
+- **[Interpretation]** Time stamps are compared as times of day: they carry no date, so a log
+  that crosses midnight is reported as a decreasing time stamp at the first line after midnight.
+- **[Interpretation]** A log was forfeited during placement when at least one accepted fleet is
+  incomplete and there are no shot lines. Then when player 1's fleet is incomplete the result
+  is `loss` and an `enemy-ship` line is a fleet mismatch (reported at the first one); when only
+  player 2's fleet is incomplete the result is `win`. A log with no `place-ship` line and result
+  `loss` is valid. Complete fleets with no shot lines accept either result (a forfeit before
+  the first shot).
+- **[Interpretation]** Outside a forfeit during placement (also when a fleet is incomplete but
+  there are shot lines), the `place-ship` lines and the `enemy-ship` lines are each compared
+  with the configured fleet as a multiset of sizes, invalid ships included; a difference is a
+  fleet mismatch of the whole file, and the result is judged from the replay.
 - **[Interpretation]** The replay shoots at the accepted fleets with the rules of the core.
   The first shot may belong to either player; each later shot belongs to the opponent of the
   shooter before it. The replayed result, not the logged one, drives the game on: a wrong
   logged result is only a wrong shot result, and the winner is judged from the replay. An
   off-board or repeated shot is not replayed, but it still counts as a shot line for point 4.
-  After a forfeit during placement, sinking an incomplete fleet does not end the game.
+  An incomplete accepted fleet is not a whole fleet: the logged results of shots at it are not
+  compared (the missing ship is already a fleet mismatch), and sinking its accepted ships does
+  not end the game.
 
 ## 9. Checklist of mistakes agents tend to make
 

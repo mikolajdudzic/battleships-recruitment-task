@@ -22,26 +22,32 @@ internal class GameLogValidator(private val config: RulesConfig) {
     private fun entryProblemList(entryList: List<LogEntry>): List<LogProblem> {
         val orderProblem: LogProblem? = orderProblem(entryList)
         val timeProblemList: List<LogProblem> = timeProblemList(entryList)
-        val restProblemList: List<LogProblem> = orderProblem?.let(::listOf) ?: gameProblemList(entryList)
+        val restProblemList: List<LogProblem> = if (orderProblem != null) {
+            listOf(orderProblem)
+        } else {
+            gameProblemList(entryList)
+        }
 
         return timeProblemList + restProblemList
     }
 
     /** 8.1.1: the first line that cannot follow the line before it, or a missing game-over at the end. */
     private fun orderProblem(entryList: List<LogEntry>): LogProblem? {
-        val misplaced: IndexedValue<LogEntry>? =
-            entryList.withIndex().firstOrNull { (index, entry) -> !canFollow(entryList.getOrNull(index - 1), entry) }
+        val first: LogEntry = entryList.first()
+        val misplacedPair: Pair<LogEntry, LogEntry>? =
+            entryList.zipWithNext().firstOrNull { (previous, entry) -> !canFollow(previous, entry) }
         val last: LogEntry = entryList.last()
 
         return when {
-            misplaced != null -> LogProblem(misplaced.value.lineNumber, ProblemKind.ORDER, "line out of order")
+            first is EnemyShipEntry -> LogProblem(first.lineNumber, ProblemKind.ORDER, "line out of order")
+            misplacedPair != null -> LogProblem(misplacedPair.second.lineNumber, ProblemKind.ORDER, "line out of order")
             last !is GameOverEntry && last !is EnemyShipEntry -> LogProblem(null, ProblemKind.ORDER, "no game-over")
             else -> null
         }
     }
 
-    private fun canFollow(previous: LogEntry?, entry: LogEntry): Boolean = when (entry) {
-        is PlaceShipEntry -> previous == null || previous is PlaceShipEntry
+    private fun canFollow(previous: LogEntry, entry: LogEntry): Boolean = when (entry) {
+        is PlaceShipEntry -> previous is PlaceShipEntry
         is ShotEntry, is GameOverEntry -> previous !is GameOverEntry && previous !is EnemyShipEntry
         is EnemyShipEntry -> previous is GameOverEntry || previous is EnemyShipEntry
     }
@@ -55,11 +61,10 @@ internal class GameLogValidator(private val config: RulesConfig) {
         val gameOver: GameOverEntry = entryList.filterIsInstance<GameOverEntry>().single()
         val shotList: List<ShotEntry> = entryList.filterIsInstance<ShotEntry>()
         val fleets = LogFleets(config, entryList)
-        val replay = ShotReplay(config, fleets)
-        val shotProblemList: List<LogProblem> = replay.problemList(shotList)
+        val replay = ShotReplay(config, fleets, shotList)
         val outcomeProblemList: List<LogProblem> = fleets.outcomeProblemList(gameOver, replay.winner)
 
-        return fleets.invalidPlacementList + outcomeProblemList + shotProblemList +
+        return fleets.invalidPlacementList + outcomeProblemList + replay.problemList +
             listOfNotNull(countProblem(shotList, gameOver))
     }
 

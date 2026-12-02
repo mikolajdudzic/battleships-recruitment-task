@@ -14,7 +14,11 @@ internal enum class ProblemKind {
     /** 8.1.2: a ship is not valid by spec 3.2, ship by ship, in the order of the log. */
     INVALID_PLACEMENT,
 
-    /** 8.1.2: a fleet that is not the configured fleet, outside a forfeit during placement. */
+    /**
+     * 8.1.2: outside a forfeit during placement (an incomplete fleet and no shot lines), the ship lines of a player
+     * are not the configured fleet as a multiset of sizes (a problem of the whole file); after such a forfeit with
+     * player 1's fleet incomplete, an `enemy-ship` line (at the first one).
+     */
     FLEET_MISMATCH,
 
     /** 8.1.3: the shots do not alternate strictly. */
