@@ -308,6 +308,9 @@ res        = "miss" | "hit" | "sunk ship-size=" n
 
 ### 8.1 What a log validator checks
 
+The validator is test code (decision D15): it is not part of the delivered program, and the tests use it
+to check the log of every simulated game.
+
 1. Line order: `place-ship` lines, then `shot` / `enemy-shot` lines, then exactly one
    `game-over`, then `enemy-ship` lines. Time stamps do not decrease.
 2. Each fleet is valid by 3.2, ship by ship. Unless the game was forfeited during

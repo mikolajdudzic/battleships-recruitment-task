@@ -17,7 +17,7 @@
 | jd.mg.ships | src/main/kotlin | App.kt (matching mainClass jd.mg.ships.AppKt) |
 | jd.mg.ships.rules | src/main/kotlin | pure rules core, depends only on tournament.api and stdlib |
 | jd.mg.ships.engine | src/main/kotlin | game loop, bot guard |
-| jd.mg.ships.log | src/main/kotlin | log writing, parser, validator |
+| jd.mg.ships.log | src/main/kotlin | log writing; the parser and validator live in src/test/kotlin (same package) |
 | jd.mg.ships.baseline | src/main/kotlin | baseline bot (opponent) |
 | jd.mg.ships.bot | src/main/kotlin | tournament bot; depends only on tournament.api and stdlib; isolation enforced by an import-scanning test over jd/mg/ships/bot/** |
 | jd.mg.ships.tournament.api | src/main/kotlin | Bot.kt unchanged |
@@ -29,7 +29,7 @@
 2. Game loop (feat/game-loop, approx. 220, design in ADR 0004): Game, Player, ShipAnswer, ShotAnswer and ReportAnswer (`ShipChosen`, `ShotChosen`, `Done`; `Failed` and `TimedOut` shared), GameEvent listener, a short `repeat` loop per phase for the invalid-move and timeout rule, forfeits, drawing the first shooter, no compensating shot. Tests on scripted players, including that the shooter alternates after MISS, HIT and SUNK alike (spec 4 rule 4, 9.2).
 3. Bot guard (feat/bot-guard, approx. 120): GuardedBot, time measurement with the injected `kotlin.time.TimeSource` on a worker thread (daemon `ThreadPoolExecutor`, one call at a time), hard deadline `moveTimeLimit + hangGrace` (constructor parameter, default 100 ms). Before implementation ADR 0005 (timing model) and review by principal-reviewer. Stdlib `TestTimeSource` (500 and 501 ms) without sleep; hang test on a latch in real time; a Java test bot in `src/test/java` for `null` returns.
 4a. Log writing (feat/game-log-writer, approx. 100): LogFormat, GameLogRecorder, GameLogFileWriter, golden logs from forfeits and a small match.
-4b. Log parser and validator (feat/game-log-validator, approx. 200): replay uses the rules core, so a rule change carries over to the validator.
+4b. Log parser and validator (feat/game-log-validator): test code only, in `src/test/kotlin` (D15). Replay uses the rules core, so a rule change carries over to the validator. A simulation test plays seeded random games, including forfeits, through the real `Game` and `GameLogRecorder` and validates every log.
 5. Baseline bot (feat/baseline-bot, approx. 80): RandomBot, random placement using validatePlacement. Shooting strategy to be decided (purely random, or hunting after a hit to finish off a ship).
 6. CLI (feat/cli-app, approx. 80): ./gradlew run plays one match, writes the log, ends with exitProcess.
 7. Tournament bot (in parallel from step 0; class name jd.mg.ships.bot.TournamentBot, public no-arg constructor):
@@ -67,6 +67,7 @@ Order: 0 → 1a → 1b → 2 → {3, 4a, 5} → 4b → 6 → 8. Step 7 runs in p
 | D12 | Split of step 1 into 1a and 1b (and of 7b into two PRs) | approved |
 | D13 | Functions internal in the skeleton, because the tests call them | approved |
 | D14 | Commits of tests on feat/* have type feat: | approved |
+| D15 | The log parser and validator are test code, not part of the delivered program (the task asks for no validator) | approved |
 
 ## Changes
 
@@ -86,3 +87,4 @@ Each entry: date, what changed, why.
 - 2026-12-02: D6 approved by the owner; ADR 0005 is Accepted. The bot guard is merged (PR 22), with `close()` and three call classes as described in the entries above.
 - 2026-12-02: D7 and D8 approved by the owner with the merge of PR 24 (log writer). The writer throws `FileAlreadyExistsException` on a name collision; the exit code 1 is implemented in the CLI, step 6.
 - 2026-12-02: step 4b (log parser and validator): spec 8.1 got [Interpretation] bullets for what the validator does where 8.1 is silent: a syntax error is the only problem reported; a forfeit during placement is an incomplete fleet with no shot lines (player 1 incomplete means `loss`, player 2 incomplete means `win`); an incomplete fleet with shots is a fleet mismatch; time stamps are compared as times of day, so a log that crosses midnight is reported as decreasing. The validator replays with `FleetPlacement`, `TargetBoard` and `PlayerId.opponent`; it holds no rule of its own. The sample log is copied to `src/test/resources/sample/`.
+- 2026-12-02: after the owner's review of PR 26 ("in business logic validation is unnecessary, only in tests"): the log parser and validator move from `src/main` to `src/test` (D15), and `GameLogSimulationTest` validates the logs of seeded random games, with and without forfeits, so the validator checks the engine and the writer instead of being unused code. The checks of spec 8.1 are unchanged.
