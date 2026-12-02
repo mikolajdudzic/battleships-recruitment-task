@@ -208,4 +208,32 @@ class GameLogGoldenTest {
 
         assertEquals(goldenLog("small-game-player1-wins.log"), log)
     }
+
+    @Test
+    fun `a timeout in onShotResult of the winning shot still ends the log with a win`() {
+        val player1 = script(
+            placements(ShipChosen(ship(0, 0))),
+            shots(shot(0, 0), shot(3, 2), shot(4, 2)),
+            listOf(Done, Done, TimedOut),
+        )
+        val player2 = script(placements(ShipChosen(ship(3, 2))), shots(shot(1, 0), shot(4, 2)))
+
+        val log = playedLog(tiny, PLAYER_1, player1, player2)
+
+        assertEquals(goldenLog("small-game-player1-wins.log"), log)
+    }
+
+    @Test
+    fun `an exception in onShotResult of the winning shot still ends the log with a win`() {
+        val player1 = script(
+            placements(ShipChosen(ship(0, 0))),
+            shots(shot(0, 0), shot(3, 2), shot(4, 2)),
+            listOf(Done, Done, Failed),
+        )
+        val player2 = script(placements(ShipChosen(ship(3, 2))), shots(shot(1, 0), shot(4, 2)))
+
+        val log = playedLog(tiny, PLAYER_1, player1, player2)
+
+        assertEquals(goldenLog("small-game-player1-wins.log"), log)
+    }
 }

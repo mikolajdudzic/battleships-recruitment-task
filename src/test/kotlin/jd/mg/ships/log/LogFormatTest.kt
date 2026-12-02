@@ -46,6 +46,12 @@ class LogFormatTest {
         assertEquals("12:00:00.021", LogFormat.time(LocalTime.of(12, 0, 0, 21_000_000)))
     }
 
+    @Test
+    fun `time truncates digits finer than a millisecond instead of rounding`() {
+        assertEquals("01:02:03.000", LogFormat.time(LocalTime.of(1, 2, 3, 999_999)))
+        assertEquals("01:02:03.999", LogFormat.time(LocalTime.of(1, 2, 3, 999_999_999)))
+    }
+
     // fileName
 
     @Test

@@ -262,7 +262,7 @@ class GameLogRecorderTest {
     }
 
     @Test
-    fun `text uses the zone of the clock for the time of day, also across midnight`() {
+    fun `text uses the zone of the clock for the time of day, which can differ from the UTC date`() {
         val westClock = SettableClock(Instant.parse("2026-11-20T00:30:00.007Z"), ZoneOffset.ofHours(-5))
         val westRecorder = GameLogRecorder(westClock)
 
