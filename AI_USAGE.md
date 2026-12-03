@@ -1,7 +1,7 @@
 # AI usage
 
 I used **Claude Code** (CLI / cloud), connected to my GitHub account. The model in the main session was
-Claude Sonnet 5.5, and it worked as an orchestrator that handed jobs to the subagents. Each subagent
+Claude Sonnet 5.5 at high effort, and it worked as an orchestrator that handed jobs to the subagents. Each subagent
 runs on the model set in its own prompt (`.claude/agents/`).
 
 The project is developed test-first (see `CLAUDE.md`): `test-writer` writes the tests from the spec before the
@@ -18,7 +18,7 @@ logic exists, and `architect` / `implementer` write the logic until those tests 
 
 | Agent | Model | Task |
 |---|---|---|
-| Main session | Sonnet 5.5 | Orchestrator: talks to me, splits the work and hands it to the subagents |
+| Main session | Sonnet 5.5 (high effort) | Orchestrator: talks to me, splits the work and hands it to the subagents |
 | `principal-reviewer` | Opus (xhigh effort) | Judges decisions that are expensive to reverse, the plan and the finished project; read-only |
 | `architect` | Opus | Designs and writes the riskiest code: game rules, the game loop, protection against a misbehaving bot, the bot strategy |
 | `implementer` | Sonnet (medium effort) | Typical code from a ready design: log writer, CLI, baseline bot, adapters, Gradle configuration |
@@ -79,10 +79,11 @@ before the code."
 
 **What I changed in review (PR comments and the IDE).**
 
-- The first version used `tailrec`, a generic `Answer<T>` and a generic `requestMove` with two lambda
-  parameters. It was correct, but I found it too hard to read and to understand quickly. I asked for no
-  generics and no function-typed parameters in the game code; the agent replaced them with one answer type
-  per call (`ShipAnswer`, `ShotAnswer`, `ReportAnswer`), a short `repeat` loop per phase and a
+- Inside the game loop the agent first used `tailrec`, a generic `Answer<T>` and a generic `requestMove` with
+  two lambda parameters. It was correct, but I found it too hard to read and to understand quickly. I asked
+  for no generics and no function-typed parameters in the game code, and for splitting the answer type into
+  three, which also keeps the answers from being mixed up. The agent replaced the generic `Answer<T>` with
+  one answer type per call (`ShipAnswer`, `ShotAnswer`, `ReportAnswer`), a short `repeat` loop per phase and a
   `PlacementResult`, and amended ADR 0004 and `docs/CODE_STYLE.md` so the rule stays written down.
   I tried to keep the code idiomatic, as long as that did not hurt readability.
 - Smaller review comments became rules too: names of lists and maps end in `List` and `Map`, types that are
