@@ -1,5 +1,6 @@
 package jd.mg.ships.bot.simulation
 
+import jd.mg.ships.baseline.RandomBot
 import jd.mg.ships.rules.RulesConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,8 +34,8 @@ class BotMatchSimulationTest {
     @Test
     fun `the bot needs clearly fewer shots than a random shooter needs against the same fleets`() {
         assertTrue(
-            playedSummary.botMeanShots < MAX_SHOT_RATIO * playedSummary.randomMeanShots,
-            "bot ${playedSummary.botMeanShots}, random ${playedSummary.randomMeanShots}",
+            playedSummary.botMeanShots < MAX_SHOT_RATIO * playedSummary.opponentMeanShots,
+            "bot ${playedSummary.botMeanShots}, random ${playedSummary.opponentMeanShots}",
         )
     }
 
@@ -44,7 +45,77 @@ class BotMatchSimulationTest {
         assertFailsWith<IllegalArgumentException> { BotMatchSimulation(RulesConfig(boardWidth = 10, boardHeight = 8)) }
     }
 
+    @Test
+    fun `the summary names the opponent and the opponent is built once per game`() {
+        var builtCount = 0
+        val counting = Opponent(
+            "counting random bot",
+            { config, random ->
+                builtCount++
+                RandomBot(config, random)
+            },
+            ShotCounter::randomShotCount,
+        )
+        val summary: MatchSummary = BotMatchSimulation(opponent = counting).run(0 until FEW_GAME_COUNT)
+
+        assertEquals("counting random bot", summary.opponentName)
+        assertEquals(FEW_GAME_COUNT, builtCount)
+    }
+
+    @Test
+    fun `against the parity hunt bot every game is played to a sunk fleet with no forfeit and no invalid move`() {
+        assertEquals("parity hunt bot", parityHuntSummary.opponentName)
+        assertEquals(GAME_COUNT, parityHuntSummary.gameCount)
+        assertEquals(0, parityHuntSummary.forfeitCount)
+        assertEquals(0, parityHuntSummary.invalidMoveCount)
+    }
+
+    @Test
+    fun `the parity hunt bot needs fewer shots than a random one on the same fleets, so it is the stronger opponent`() {
+        assertTrue(
+            parityHuntSummary.opponentMeanShots < MAX_PARITY_TO_RANDOM_RATIO * playedSummary.opponentMeanShots,
+            "parity ${parityHuntSummary.opponentMeanShots}, random ${playedSummary.opponentMeanShots}",
+        )
+    }
+
+    @Test
+    fun `two tournament bots play every game to a sunk fleet with no forfeit and no invalid move`() {
+        assertEquals("tournament bot", mirrorSummary.opponentName)
+        assertEquals(GAME_COUNT, mirrorSummary.gameCount)
+        assertEquals(0, mirrorSummary.forfeitCount)
+        assertEquals(0, mirrorSummary.invalidMoveCount)
+    }
+
+    @Test
+    fun `in a mirror match neither seat has a big edge`() {
+        // The bots are the same and the first shooter is drawn at random: player 1 wins about half of the games. With
+        // 20 games the standard error is 11 points, so this bound is far outside any fluke of the fixed seeds.
+        assertTrue(mirrorSummary.botWinPercentage in MIRROR_MIN_WIN_PERCENTAGE..MIRROR_MAX_WIN_PERCENTAGE)
+    }
+
+    @Test
+    fun `the tournament bot as an opponent is measured with the density shooter, far below a random one`() {
+        assertTrue(
+            mirrorSummary.opponentMeanShots < MAX_SHOT_RATIO * playedSummary.opponentMeanShots,
+            "mirror ${mirrorSummary.opponentMeanShots}, random ${playedSummary.opponentMeanShots}",
+        )
+    }
+
     private companion object {
+        val mirrorSummary: MatchSummary by lazy {
+            BotMatchSimulation(opponent = Opponent.tournamentBot).run(0 until GAME_COUNT)
+        }
+
+        const val MIRROR_MIN_WIN_PERCENTAGE = 20.0
+        const val MIRROR_MAX_WIN_PERCENTAGE = 80.0
+
+        val parityHuntSummary: MatchSummary by lazy {
+            BotMatchSimulation(opponent = Opponent.parityHuntBot).run(0 until GAME_COUNT)
+        }
+
+        const val FEW_GAME_COUNT = 5
+        const val MAX_PARITY_TO_RANDOM_RATIO = 0.8
+
         /** Played once for all tests of the class: a game costs a few milliseconds, but a thread pair each. */
         val playedSummary: MatchSummary by lazy { BotMatchSimulation().run(0 until GAME_COUNT) }
 

@@ -125,6 +125,19 @@ class PlacementComparisonTest {
         assertEquals(Verdict.NO_SIGNIFICANT_DIFFERENCE, result.statistics.verdict())
     }
 
+    @Test
+    fun `a comparison counts the shots with the metric it was given`() {
+        val parityComparison = PlacementComparison(config, ShotMetric(ShotCounter::parityShotCount))
+        val seedRange = 0 until SEED_COUNT
+        val countList: List<Int> = parityComparison.shotCountList(PlannerPlacementSource, seedRange)
+
+        for ((index, seed) in seedRange.withIndex()) {
+            val fleet: List<ShipPlacement> = PlannerPlacementSource.fleetList(config, seed)
+
+            assertEquals(ShotCounter.parityShotCount(config, fleet, seed), countList[index], "seed $seed")
+        }
+    }
+
     private fun compareEdgeToUniform(seedRange: IntRange): ComparisonResult = comparison.compare(
         "edge hugging",
         BorderBiasedPlacementSource.edgeHugging,

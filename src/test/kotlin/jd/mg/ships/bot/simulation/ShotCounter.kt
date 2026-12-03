@@ -11,6 +11,11 @@ import jd.mg.ships.tournament.api.ShipPlacement
 import jd.mg.ships.tournament.api.Shot
 import kotlin.random.Random
 
+/** A way to count the shots a shooter needs to sink [fleet]: [ShotCounter.densityShotCount] and its siblings. */
+internal fun interface ShotMetric {
+    fun shotCount(config: RulesConfig, fleet: List<ShipPlacement>, seed: Int): Int
+}
+
 /**
  * How many shots a shooter needs to sink a whole fleet that it cannot see: the metric of ADR 0006. The shooter
  * gets only the unshot positions and the results of its own shots, like in a game.
@@ -30,6 +35,10 @@ internal object ShotCounter {
     /** The shots a `RandomBot` needs, which ignores the results. */
     fun randomShotCount(config: RulesConfig, fleet: List<ShipPlacement>, seed: Int): Int =
         shotCount(config, fleet, BotShooter(RandomBot(config, shooterStream(seed))))
+
+    /** The shots a [ParityHuntBot] needs: checkerboard hunt, then it finishes the ship along its axis. */
+    fun parityShotCount(config: RulesConfig, fleet: List<ShipPlacement>, seed: Int): Int =
+        shotCount(config, fleet, BotShooter(ParityHuntBot(config, shooterStream(seed))))
 
     private fun shooterStream(seed: Int): Random = Random(seed xor SHOOTER_STREAM_MASK)
 

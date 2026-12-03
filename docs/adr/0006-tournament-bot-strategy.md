@@ -168,6 +168,95 @@ middle and last column together hide a fleet better against a density shooter (+
 7 % of 50.95); this is the page's tip turned upside down, and it was measured against this one
 shooter only. The measurement does not say which of the three columns causes it.
 
+### Check against a second shooter (parity hunt)
+
+The result above was measured against our own density shooter only, and the owner kept the placement
+uniform partly out of caution about the +3.48 of the first, middle and last column. To check it, the same
+harness ran with a second, hand-written shooter (`ParityHuntBot`, test code): random placement, a hunt on
+one colour of a checkerboard (`(x + y)` even), and after a hit it finishes the ship along its axis. It
+does not use the sizes of the ships that are left. Same method as above: 1000 paired seeds (0 until 1000),
+the same weights, A minus B in shots of the parity shooter (higher = A hides better); the mean of the
+neutral placement is 70.82 shots (the density shooter needs 50.95).
+
+| A against neutral | A - B | SE | z | verdict |
+|---|---|---|---|---|
+| vertical | -0.12 | 0.22 | -0.6 | no difference |
+| horizontal | -0.07 | 0.23 | -0.3 | no difference |
+| avoid columns 1, 5, 10 | +0.21 | 0.22 | 0.9 | no difference |
+| prefer columns 1, 5, 10 | -0.65 | 0.22 | -2.9 | **hurts** |
+| grouped | -0.13 | 0.22 | -0.6 | no difference |
+| spread | -0.11 | 0.22 | -0.5 | no difference |
+| all three tips together | +0.42 | 0.22 | 1.9 | below the 2 SE bar |
+| planner against neutral (null row) | +0.03 | 0.22 | 0.1 | no difference, as it must |
+| edge hugging (calibration) | -1.03 | 0.22 | -4.8 | hurts |
+| centre hugging (calibration) | +0.48 | 0.22 | 2.3 | helps, weakly |
+
+- **The +3.48 does not carry over.** Against the parity shooter, preferring the three columns *hides worse*
+  by 0.65 shots (z -2.9), against +3.48 for the density shooter. The gain belongs to the density shooter,
+  not to the placement: a different shooter reverses the sign. This is the evidence for the decision that
+  was made on caution: **placement stays uniform**, with no weight to chase.
+- The calibration rows flip too: edge hugging was +4.85 against the density shooter and is -1.03 here. No
+  placement bias helps against both shooters, so none can be called safe; uniform has no bias to exploit.
+- Ten rows are judged at 2 SE each, so a false verdict is expected in about every second table; the weak
+  centre-hugging row (z 2.3) is of that size and is not read as a result. Why the density shooter and the
+  parity shooter react in opposite ways was not investigated.
+- No tip passes the rule of the section above against this shooter either (none hides better by more than 2 SE
+  among the tips of the page), so the outcome of 7c-2 stands.
+
+Run it with `./gradlew simulation --tests '*OptInSimulationTest.soft placement weights against neutral weights, measured with the parity hunt shooter*'`.
+
+### Why the placement stays uniform
+
+The sign flips with the shooter. Ships at the border are harder to find for the density shooter, because
+it has the lowest density there (the mechanism expected in the section above), but easier to find for the
+parity shooter (for this one only the sign was measured, the reason was not investigated). We do not know
+which shooter the tournament rival uses, so no deviation from the uniform distribution is safe. Uniform
+is the safest choice, because it has no bias that an opponent could exploit.
+
+### Check against a stronger opponent through the engine
+
+Until now the only opponent in a played match was `RandomBot`, which ignores every result and so says
+little about a tournament. The same engine match (`./gradlew simulation`, 1000 games, seeds 0 until 1000,
+the real `Game` with guards and the 10 s move limit) was played against `ParityHuntBot`. The opponent
+column is the mean number of shots that opponent needs on the fleets the bot hid.
+
+| Opponent | Bot won | Forfeits | Invalid moves | Bot, mean shots | Opponent, mean shots on the same fleets |
+|---|---|---|---|---|---|
+| `RandomBot` | 1000 of 1000 | 0 | 0 | 51.04 | 97.65 |
+| `ParityHuntBot` | 999 of 1000 | 0 | 0 | 51.03 | 70.85 |
+
+- The bot needs about 20 shots fewer than the parity opponent on the same fleets (a gap of about 28 %),
+  and still wins 99.9 % of the games. The first shooter is drawn at random in each game, so this is not a
+  head start.
+- The parity opponent is clearly stronger than `RandomBot` (70.85 against 97.65 shots) and clearly weaker
+  than the tournament bot. It is a stronger reference, not the strongest possible one: a density shooter of
+  our own kind would be a mirror, and the real opponents are unknown. The result says that the bot beats
+  the usual hand-written baseline by a wide margin, not that it wins any tournament.
+- The opponent places its ships at random, so this match does not test our placement against a smart
+  shooter; the section above does.
+- No forfeit and no invalid move in 2000 games, against both opponents.
+
+### Two tournament bots against each other
+
+A mirror match through the engine (`./gradlew simulation`, 1000 games, seeds 0 until 1000): `TournamentBot`
+is both player 1 and player 2, and the first shooter is drawn at random in each game. It checks the
+engine and the bot under a symmetric load and shows whether a seat has an edge.
+
+| Games | Player 1 won | Forfeits | Invalid moves (player 1) | Player 1, mean shots | Player 2 needs on the fleets of player 1 |
+|---|---|---|---|---|---|
+| 1000 | 521 (52.10 %) | 0 | 0 | 48.43 | 50.97 |
+
+- Player 1 won 52.1 % of the games. For two equal bots and a random first shooter the expectation is 50 %,
+  with a standard error of 1.6 points at 1000 games, so z is about 1.3: **no seat has a measurable edge**.
+- The 48.43 mean shots of player 1 is not comparable with the 50.97: a game ends when a fleet is sunk, so
+  player 1's count is cut short in every game it loses. The 50.97 is measured on the fleets player 1 hid with
+  the density shooter, to the end, and agrees with the 50.95 of the neutral placement in 7c-2: the opponent
+  is the same bot, not a weaker or a stronger one.
+- No forfeit in 1000 games for either side. The invalid-move counter covers player 1 only (it is the
+  `CheckedBot` around our bot); an invalid move of player 2 that does not end the game is not counted.
+- A mirror match says nothing about the strength of the bot, only that the engine and the bot are
+  consistent. The strength is in the two tables above.
+
 ## Rejected alternatives
 
 - **Take the page literally** (shoot the columns 1, 5, 10 and "easy" cells first, expect

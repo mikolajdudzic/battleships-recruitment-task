@@ -3,7 +3,7 @@ package jd.mg.ships.bot.simulation
 import jd.mg.ships.rules.RulesConfig
 import java.util.Locale
 
-/** The shots needed on every seed of [seedRange] by the density shooter against the fleets of A and of B. */
+/** The shots needed on every seed of [seedRange] by one shooter against the fleets of A and of B. */
 internal class ComparisonResult(
     val nameA: String,
     val nameB: String,
@@ -73,16 +73,20 @@ internal object ComparisonReport {
 
 /**
  * The measurement of ADR 0006: does placement source A hide ships better than source B? On every seed of a fixed
- * range, our density shooter (the same shooter seed for both) sinks the fleet of A and the fleet of B, and the
- * number of shots is compared in pairs. More shots means the fleet hides better; A hides better than B when the mean
- * of `shots(A) - shots(B)` is more than two standard errors above 0 ([PairedStatistics.isAHidingBetter]). Fix the
- * seed range before measuring; use at least 1000 seeds for a real measurement.
+ * range, a shooter (by default our density shooter, the same shooter seed for both) sinks the fleet of A and the fleet
+ * of B, and the number of shots is compared in pairs. More shots means the fleet hides better; A hides better than
+ * B when the mean of `shots(A) - shots(B)` is more than two standard errors above 0
+ * ([PairedStatistics.isAHidingBetter]). Fix the seed range before measuring; use at least 1000 seeds for a real
+ * measurement.
  *
  * Run the real, opt-in measurement with `./gradlew simulation` (1000 paired seeds) or
  * `./gradlew simulation -Pseeds=2000`; the tables are printed to the console (`OptInSimulationTest`). To measure a
  * new source, add a comparison there. `./gradlew check` runs only small checks of the harness.
  */
-internal class PlacementComparison(private val config: RulesConfig = RulesConfig.DEFAULT) {
+internal class PlacementComparison(
+    private val config: RulesConfig = RulesConfig.DEFAULT,
+    private val metric: ShotMetric = ShotMetric(ShotCounter::densityShotCount),
+) {
     fun compare(
         nameA: String,
         sourceA: PlacementSource,
@@ -98,5 +102,5 @@ internal class PlacementComparison(private val config: RulesConfig = RulesConfig
     )
 
     fun shotCountList(source: PlacementSource, seedRange: IntRange): List<Int> =
-        seedRange.map { ShotCounter.densityShotCount(config, source.fleetList(config, it), it) }
+        seedRange.map { metric.shotCount(config, source.fleetList(config, it), it) }
 }
