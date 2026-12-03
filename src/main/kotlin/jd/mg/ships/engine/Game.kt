@@ -34,7 +34,7 @@ internal class Game(
 ) {
     private val playerMap: Map<PlayerId, Player> = mapOf(PLAYER_1 to player1, PLAYER_2 to player2)
     private val fleetMap: Map<PlayerId, FleetPlacement> = PlayerId.entries.associateWith { FleetPlacement(config) }
-    private var shotCountMap: Map<PlayerId, Int> = PlayerId.entries.associateWith { 0 }
+    private val shotCountMap: MutableMap<PlayerId, Int> = PlayerId.entries.associateWith { 0 }.toMutableMap()
 
     /** Plays the game to the end and returns the result that `GameOver` also carries. */
     fun play(): GameResult {
@@ -122,7 +122,7 @@ internal class Game(
         val shot: Shot = board.shoot(position)
         val shotCount: Int = shotCountMap.getValue(shooter) + 1
 
-        shotCountMap = shotCountMap + (shooter to shotCount)
+        shotCountMap[shooter] = shotCount
         listener.onEvent(GameEvent.ShotFired(shooter, shot))
 
         val report: ReportAnswer = playerMap.getValue(shooter).onShotResult(shot)

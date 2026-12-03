@@ -32,7 +32,7 @@ internal class PlacementPlanner(private val board: BotBoard, private val random:
     private var hasPlanned: Boolean = false
     private var lastFleetSet: Set<ShipPlacement>? = null
     private var lastAnswer: ShipPlacement? = null
-    private var rejectedSet: Set<ShipPlacement> = emptySet()
+    private val rejectedSet: MutableSet<ShipPlacement> = mutableSetOf()
 
     /**
      * The next ship to place, given the ships the engine accepted so far and the sizes still to be placed.
@@ -43,7 +43,7 @@ internal class PlacementPlanner(private val board: BotBoard, private val random:
         val previous: ShipPlacement? = lastAnswer
         val isRetry: Boolean = fleetSet == lastFleetSet
 
-        if (isRetry && previous != null) rejectedSet = rejectedSet + previous
+        if (isRetry && previous != null) rejectedSet.add(previous)
 
         val answer: ShipPlacement = if (!isRetry && continuesPlan(fleetSet, remainingShipSizes)) {
             plan.first { it !in fleetSet }

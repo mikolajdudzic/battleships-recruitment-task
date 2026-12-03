@@ -15,13 +15,13 @@ internal class ShotChooser(board: BotBoard, fleet: List<Int>, private val random
     private val density = DensityMap()
     private var knowledge = ShotKnowledge(board, fleet)
     private var lastAnswer: Position? = null
-    private var rejectedSet: Set<Position> = emptySet()
+    private val rejectedSet: MutableSet<Position> = mutableSetOf()
 
     /** Returns a member of [availablePositions]; `(0, 0)` if there is none. */
     fun choose(availablePositions: List<Position>): Position {
         val previous: Position? = lastAnswer
 
-        rejectedSet = if (previous != null && previous in availablePositions) rejectedSet + previous else emptySet()
+        if (previous != null && previous in availablePositions) rejectedSet.add(previous) else rejectedSet.clear()
 
         val answer: Position = when {
             availablePositions.isEmpty() -> Position(0, 0)
