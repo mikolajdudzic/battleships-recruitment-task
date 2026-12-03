@@ -16,11 +16,11 @@ internal data class LogLine(val instant: Instant, val text: String)
  * Nothing is written here; [GameLogFileWriter] writes the text once.
  */
 internal class GameLogRecorder(private val clock: Clock) : GameListener {
-    private var lines: List<LogLine> = emptyList()
+    private val lines: MutableList<LogLine> = mutableListOf()
 
     /** The lines recorded so far, in event order. */
     val lineList: List<LogLine>
-        get() = lines
+        get() = lines.toList()
 
     /** The time zone of the clock: the one in which the times of day and the file name are written. */
     val zone: ZoneId
@@ -35,9 +35,9 @@ internal class GameLogRecorder(private val clock: Clock) : GameListener {
 
         when (event) {
             is GameEvent.ShipPlaced -> if (event.player == PlayerId.PLAYER_1) {
-                lines = lines + LogLine(instant, LogFormat.placeShipLine(event.ship))
+                lines.add(LogLine(instant, LogFormat.placeShipLine(event.ship)))
             }
-            is GameEvent.ShotFired -> lines = lines + LogLine(instant, shotText(event))
+            is GameEvent.ShotFired -> lines.add(LogLine(instant, shotText(event)))
             is GameEvent.GameOver -> recordGameOver(event, instant)
         }
     }
@@ -58,6 +58,7 @@ internal class GameLogRecorder(private val clock: Clock) : GameListener {
         val enemyShipList: List<LogLine> =
             event.result.player2Fleet.map { ship -> LogLine(instant, LogFormat.enemyShipLine(ship)) }
 
-        lines = lines + gameOver + enemyShipList
+        lines.add(gameOver)
+        lines.addAll(enemyShipList)
     }
 }

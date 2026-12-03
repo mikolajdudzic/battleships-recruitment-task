@@ -13,7 +13,7 @@ import jd.mg.ships.tournament.api.ShotResult
 internal class TargetBoard(config: RulesConfig, fleet: List<ShipPlacement>) {
     private val geometry = Geometry(config)
     private val fleet: List<ShipPlacement> = fleet.toList()
-    private var shotSet: Set<Position> = emptySet()
+    private val shotSet: MutableSet<Position> = mutableSetOf()
 
     /** True when the fleet is not empty and every cell of every ship has been hit. */
     val isFleetSunk: Boolean
@@ -34,7 +34,7 @@ internal class TargetBoard(config: RulesConfig, fleet: List<ShipPlacement>) {
 
         val hitShip = fleet.firstOrNull { position in geometry.shipCellList(it) }
 
-        shotSet += position
+        shotSet.add(position)
         return when {
             hitShip == null -> Shot(position, ShotResult.MISS)
             isSunk(hitShip) -> Shot(position, ShotResult.SUNK, hitShip)

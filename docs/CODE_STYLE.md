@@ -16,8 +16,12 @@ convention.
 
 - Rule parameters (such as `RulesConfig`) are held by the class that applies the rules, not passed
   to every function.
-- Do not mutate a collection to build a result. Prefer a new value (`fold`, `minus`, `map`)
-  over `toMutableList()` and `remove`.
+- Do not mutate a collection to build a result inside a function. Prefer a new value (`fold`,
+  `minus`, `map`) over `toMutableList()` and `remove`. This does not cover a field that holds state
+  accumulated across separate calls (`FleetPlacement.acceptedShips`, `TargetBoard.shotSet`,
+  `GameLogRecorder.lines`, `Game.shotCountMap`, the bot's `rejectedSet` fields): declare it `val`
+  with a mutable collection type and mutate it in place (`add`, `addAll`, `clear`, index assignment)
+  instead of reassigning a new immutable value on every call.
 - Keep the syntax easy to read: no generic functions or classes of our own (`<T : Any>`) and no
   function-typed parameters (`ask: () -> Answer`) in game code. Prefer a few concrete types and a
   short loop, even when it repeats a few lines. Where a callback is needed, use a `fun interface`
