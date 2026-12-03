@@ -93,7 +93,7 @@ internal class Game(
             .firstNotNullOf { shooter -> takeTurn(shooter, boardMap.getValue(shooter.opponent)) }
     }
 
-    /** The only use of [random] (spec 4, step 2). */
+    /** The only use of [random] (spec 4). */
     private fun drawFirstShooter(): PlayerId = PlayerId.entries.random(random)
 
     /**

@@ -22,7 +22,7 @@ internal object LogFormat {
     /** [time] as `HH:mm:ss.SSS`, 24 h clock; finer digits are truncated, not rounded. */
     fun time(time: LocalTime): String = timeFormatter.format(time)
 
-    /** The file name `ships-game-yyyyMMdd-HHmmss.log` for [instant] seen in [zone] (spec 8, D7). */
+    /** The file name `ships-game-yyyyMMdd-HHmmss.log` for [instant] seen in [zone] (spec 8). */
     fun fileName(instant: Instant, zone: ZoneId): String =
         "ships-game-${fileNameFormatter.format(instant.atZone(zone))}.log"
 

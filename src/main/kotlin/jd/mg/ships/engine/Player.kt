@@ -7,7 +7,7 @@ import jd.mg.ships.tournament.api.Shot
 /**
  * One side of a game as [Game] sees it; mirrors `Bot` method for method (ADR 0004). Each call returns its
  * own kind of answer: [ShipAnswer], [ShotAnswer] or [ReportAnswer].
- * The bot guard (step 3) is the only adapter from `Bot` and the only trust boundary: [Game] never catches
+ * The bot guard ([GuardedBot]) is the only adapter from `Bot` and the only trust boundary: [Game] never catches
  * exceptions or measures time, so an exception thrown by a [Player] is an engine bug and propagates.
  */
 internal interface Player {
