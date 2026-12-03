@@ -12,17 +12,32 @@ import jd.mg.ships.engine.GameResult
 import jd.mg.ships.engine.GuardedBot
 import jd.mg.ships.rules.PlayerId
 import jd.mg.ships.rules.RulesConfig
+import jd.mg.ships.tournament.api.Bot
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
-/** What many games of [TournamentBot] (player 1) against `RandomBot` (player 2) showed. */
+/** Builds the opponent of one match: a new bot for [config], drawing from [random]. */
+internal fun interface OpponentFactory {
+    fun create(config: RulesConfig, random: Random): Bot
+}
+
+/** Player 2 of a simulated match: how it is built, and the metric that counts the shots it needs on a fleet. */
+internal class Opponent(val name: String, val factory: OpponentFactory, val metric: ShotMetric) {
+    companion object {
+        val randomBot = Opponent("random bot", { config, random -> RandomBot(config, random) }, ShotCounter::randomShotCount)
+        val parityHuntBot = Opponent("parity hunt bot", { config, random -> ParityHuntBot(config, random) }, ShotCounter::parityShotCount)
+    }
+}
+
+/** What many games of [TournamentBot] (player 1) against an [Opponent] (player 2) showed. */
 internal class MatchSummary(
+    val opponentName: String,
     val gameCount: Int,
     val botWinCount: Int,
     val forfeitCount: Int,
     val invalidMoveCount: Int,
     val botMeanShots: Double,
-    val randomMeanShots: Double,
+    val opponentMeanShots: Double,
 ) {
     val botWinPercentage: Double = 100.0 * botWinCount / gameCount
 }
@@ -33,7 +48,10 @@ internal class MatchSummary(
  * measured on the fleets the bot hid: the shots a `RandomBot` needs to sink them. The bot has the board of ADR 0002,
  * so [config] must have the default board; the move limit is generous, so a loaded machine does not forfeit a game.
  */
-internal class BotMatchSimulation(private val config: RulesConfig = RulesConfig(moveTimeLimit = 10.seconds)) {
+internal class BotMatchSimulation(
+    private val config: RulesConfig = RulesConfig(moveTimeLimit = 10.seconds),
+    private val opponent: Opponent = Opponent.randomBot,
+) {
     private val ignoreEvents = GameListener { _: GameEvent -> }
 
     init {
@@ -51,12 +69,13 @@ internal class BotMatchSimulation(private val config: RulesConfig = RulesConfig(
         }
 
         return MatchSummary(
+            opponentName = opponent.name,
             gameCount = playedList.size,
             botWinCount = playedList.count { it.result.winner == PlayerId.PLAYER_1 },
             forfeitCount = playedList.count { it.result.endReason != EndReason.FLEET_SUNK },
             invalidMoveCount = playedList.sumOf { it.invalidMoveCount },
             botMeanShots = playedList.map { it.result.player1ShotCount }.average(),
-            randomMeanShots = randomShotList.average(),
+            opponentMeanShots = randomShotList.average(),
         )
     }
 

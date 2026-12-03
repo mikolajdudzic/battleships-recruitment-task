@@ -82,7 +82,10 @@ internal object ComparisonReport {
  * `./gradlew simulation -Pseeds=2000`; the tables are printed to the console (`OptInSimulationTest`). To measure a
  * new source, add a comparison there. `./gradlew check` runs only small checks of the harness.
  */
-internal class PlacementComparison(private val config: RulesConfig = RulesConfig.DEFAULT) {
+internal class PlacementComparison(
+    private val config: RulesConfig = RulesConfig.DEFAULT,
+    private val metric: ShotMetric = ShotMetric(ShotCounter::densityShotCount),
+) {
     fun compare(
         nameA: String,
         sourceA: PlacementSource,

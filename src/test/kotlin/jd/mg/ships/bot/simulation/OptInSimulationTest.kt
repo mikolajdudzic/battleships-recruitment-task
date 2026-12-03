@@ -62,7 +62,7 @@ class OptInSimulationTest {
             "tournament bot vs random bot, ${summary.gameCount} games: won ${summary.botWinCount} " +
                 "(${"%.2f".format(summary.botWinPercentage)} %), forfeits ${summary.forfeitCount}, " +
                 "invalid moves ${summary.invalidMoveCount}, mean shots bot ${"%.2f".format(summary.botMeanShots)}, " +
-                "random bot needs ${"%.2f".format(summary.randomMeanShots)} on the same fleets",
+                "random bot needs ${"%.2f".format(summary.opponentMeanShots)} on the same fleets",
         )
         assertEquals(0, summary.forfeitCount)
         assertEquals(0, summary.invalidMoveCount)

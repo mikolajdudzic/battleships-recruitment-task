@@ -117,6 +117,62 @@ class ShotCounterTest {
         assertTrue(densityTotal * 3 < randomTotal * 2, "density $densityTotal, random $randomTotal")
     }
 
+    @Test
+    fun `the parity shooter needs one shot per cell of a ship that fills the board`() {
+        val config = RulesConfig(boardWidth = 5, boardHeight = 1, fleet = listOf(5))
+        val fleet: List<ShipPlacement> = listOf(ShipPlacement(5, Position(0, 0), Direction.HORIZONTAL))
+
+        for (seed in 0 until SEED_COUNT) {
+            assertEquals(5, ShotCounter.parityShotCount(config, fleet, seed), "seed $seed")
+        }
+    }
+
+    @Test
+    fun `the parity count is between the cells of the fleet and the cells of the board, and the same for the same seed`() {
+        val fleetCellCount: Int = smallConfig.fleet.sum()
+        val boardCellCount: Int = smallConfig.boardWidth * smallConfig.boardHeight
+
+        for (seed in 0 until SEED_COUNT) {
+            val fleet: List<ShipPlacement> = PlannerPlacementSource.fleetList(smallConfig, seed)
+            val parity: Int = ShotCounter.parityShotCount(smallConfig, fleet, seed)
+
+            assertTrue(parity in fleetCellCount..boardCellCount, "parity $parity, seed $seed")
+            assertEquals(parity, ShotCounter.parityShotCount(smallConfig, fleet, seed), "seed $seed")
+        }
+    }
+
+    @Test
+    fun `the parity shooter draws from its own stream, the seed xor the mask`() {
+        for (seed in 0 until SEED_COUNT) {
+            val fleet: List<ShipPlacement> = PlannerPlacementSource.fleetList(smallConfig, seed)
+            val bot = ParityHuntBot(smallConfig, Random(seed xor ShotCounter.SHOOTER_STREAM_MASK))
+            val target = TargetBoard(smallConfig, fleet)
+            var count = 0
+
+            while (!target.isFleetSunk) {
+                bot.onShotResult(target.shoot(bot.chooseShot(target.unshotPositionList())))
+                count++
+            }
+            assertEquals(count, ShotCounter.parityShotCount(smallConfig, fleet, seed), "seed $seed")
+        }
+    }
+
+    @Test
+    fun `the parity shooter needs clearly fewer shots than a random one on the default board`() {
+        var parityTotal = 0
+        var randomTotal = 0
+
+        for (seed in 0 until SEED_COUNT) {
+            val fleet: List<ShipPlacement> = PlannerPlacementSource.fleetList(RulesConfig.DEFAULT, seed)
+
+            parityTotal += ShotCounter.parityShotCount(RulesConfig.DEFAULT, fleet, seed)
+            randomTotal += ShotCounter.randomShotCount(RulesConfig.DEFAULT, fleet, seed)
+        }
+
+        // About 63 against 97 shots a game: the bound leaves a wide margin, it only proves that the opponent is stronger.
+        assertTrue(parityTotal * 5 < randomTotal * 4, "parity $parityTotal, random $randomTotal")
+    }
+
     private companion object {
         const val SEED_COUNT = 30
     }
