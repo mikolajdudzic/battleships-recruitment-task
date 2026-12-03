@@ -168,6 +168,43 @@ middle and last column together hide a fleet better against a density shooter (+
 7 % of 50.95); this is the page's tip turned upside down, and it was measured against this one
 shooter only. The measurement does not say which of the three columns causes it.
 
+### Check against a second shooter (parity hunt)
+
+The result above was measured against our own density shooter only, and the owner kept the placement
+uniform partly out of caution about the +3.48 of the first, middle and last column. To check it, the same
+harness ran with a second, hand-written shooter (`ParityHuntBot`, test code): random placement, a hunt on
+one colour of a checkerboard (`(x + y)` even), and after a hit it finishes the ship along its axis. It
+does not use the sizes of the ships that are left. Same method as above: 1000 paired seeds (0 until 1000),
+the same weights, A minus B in shots of the parity shooter (higher = A hides better); the mean of the
+neutral placement is 70.82 shots (the density shooter needs 50.95).
+
+| A against neutral | A - B | SE | z | verdict |
+|---|---|---|---|---|
+| vertical | -0.12 | 0.22 | -0.6 | no difference |
+| horizontal | -0.07 | 0.23 | -0.3 | no difference |
+| avoid columns 1, 5, 10 | +0.21 | 0.22 | 0.9 | no difference |
+| prefer columns 1, 5, 10 | -0.65 | 0.22 | -2.9 | **hurts** |
+| grouped | -0.13 | 0.22 | -0.6 | no difference |
+| spread | -0.11 | 0.22 | -0.5 | no difference |
+| all three tips together | +0.42 | 0.22 | 1.9 | below the 2 SE bar |
+| planner against neutral (null row) | +0.03 | 0.22 | 0.1 | no difference, as it must |
+| edge hugging (calibration) | -1.03 | 0.22 | -4.8 | hurts |
+| centre hugging (calibration) | +0.48 | 0.22 | 2.3 | helps, weakly |
+
+- **The +3.48 does not carry over.** Against the parity shooter, preferring the three columns *hides worse*
+  by 0.65 shots (z -2.9), against +3.48 for the density shooter. The gain belongs to the density shooter,
+  not to the placement: a different shooter reverses the sign. This is the evidence for the decision that
+  was made on caution: **placement stays uniform**, with no weight to chase.
+- The calibration rows flip too: edge hugging was +4.85 against the density shooter and is -1.03 here. No
+  placement bias helps against both shooters, so none can be called safe; uniform has no bias to exploit.
+- Ten rows are judged at 2 SE each, so a false verdict is expected in about every second table; the weak
+  centre-hugging row (z 2.3) is of that size and is not read as a result. Why the density shooter and the
+  parity shooter react in opposite ways was not investigated.
+- No tip passes the rule of the section above against this shooter either (none hides better by more than 2 SE
+  among the tips of the page), so the outcome of 7c-2 stands.
+
+Run it with `./gradlew simulation --tests '*OptInSimulationTest.soft placement weights against neutral weights, measured with the parity hunt shooter*'`.
+
 ## Rejected alternatives
 
 - **Take the page literally** (shoot the columns 1, 5, 10 and "easy" cells first, expect
