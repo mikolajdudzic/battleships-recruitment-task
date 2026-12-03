@@ -1,7 +1,8 @@
 # AI usage
 
-Agent: **Claude Code** (CLI / web), model Claude Sonnet 5.5 in the main session; subagents run on cheaper
-or stronger models as set in their prompts.
+Agent: **Claude Code** (CLI / web), model Claude Sonnet 5.5 in the main session; subagents run on the
+models set in their prompts (`principal-reviewer` and `architect` on Opus, `implementer`, `test-writer` and
+`pre-commit-reviewer` on Sonnet, `runner` and `chores` on Haiku).
 
 The project is developed test-first (see `CLAUDE.md`): `test-writer` writes the tests from the spec before the logic exists, and `architect` / `implementer` write the logic until those tests pass.
 
@@ -10,7 +11,8 @@ The project is developed test-first (see `CLAUDE.md`): `test-writer` writes the 
 | Tool | What it does |
 |---|---|
 | Subagents (`.claude/agents/`) | `architect`, `implementer`, `test-writer`, `runner`, `pre-commit-reviewer`, `principal-reviewer`, `chores` split the work by risk and cost |
-| Skill `git-naming` | Branch, commit and PR title convention, enforced by the `PR naming` workflow |
+| Skill `git-naming` | Branch, commit and PR title convention, meant to be checked by the `pr-naming` workflow (disabled, #29) |
+| CI (`.github/workflows/`) | The build workflow exists, but its pipelines are disabled (#29); `./gradlew check` is run locally |
 
 ## How I work with the agent: write, review, adjust
 
@@ -54,6 +56,26 @@ and SUNK alike. It is the riskiest part, so ask `principal-reviewer` about the d
   (`Bot.placeShip` of the tournament contract stays as it is).
 - I did **not** keep every proposal: I looked at a `when` instead of two `if`s in `placeNextShip` and
   went back to the `if` version.
+
+## Example: the tournament bot (plan step 7)
+
+**Command.** "Step 7 is the tournament bot. Before any code, ask `principal-reviewer` to judge the ADR 0006
+design: placement tips as soft weights, a probability density with hunt and target for shooting. Then the
+tests from the spec, then the logic."
+
+**What the agent did, and how I checked it.**
+
+- `principal-reviewer` judged the design first (go with changes). The fixed fallback layout was replaced
+  by a deterministic re-plan from `ownFleet`, and the placement weights are measured against our own density
+  shooter, because against `RandomBot` they show nothing. The plan and ADR 0006 were changed before any code.
+
+**What I changed in review.**
+
+- The owner's review comment "production code should not have constructors for tests" led to one constructor,
+  `TournamentBot(random: Random = Random.Default)`, instead of three. It still gives the public no-argument constructor.
+- The first measurement showed that ADR 0006 had the direction of the metric wrong: it said a weight stays if
+  it "lowers the mean". The metric is the shots our shooter needs, so a weight stays only if it **raises** the
+  mean by more than two standard errors. Fixed in the harness PR (#34).
 
 What I accept from the agent is code that I can read and explain; what I reject is clever code, even when
 the tests are green.
