@@ -78,7 +78,37 @@ class BotMatchSimulationTest {
         )
     }
 
+    @Test
+    fun `two tournament bots play every game to a sunk fleet with no forfeit and no invalid move`() {
+        assertEquals("tournament bot", mirrorSummary.opponentName)
+        assertEquals(GAME_COUNT, mirrorSummary.gameCount)
+        assertEquals(0, mirrorSummary.forfeitCount)
+        assertEquals(0, mirrorSummary.invalidMoveCount)
+    }
+
+    @Test
+    fun `in a mirror match neither seat has a big edge`() {
+        // The bots are the same and the first shooter is drawn at random: player 1 wins about half of the games. With
+        // 20 games the standard error is 11 points, so this bound is far outside any fluke of the fixed seeds.
+        assertTrue(mirrorSummary.botWinPercentage in MIRROR_MIN_WIN_PERCENTAGE..MIRROR_MAX_WIN_PERCENTAGE)
+    }
+
+    @Test
+    fun `the tournament bot as an opponent is measured with the density shooter, far below a random one`() {
+        assertTrue(
+            mirrorSummary.opponentMeanShots < MAX_SHOT_RATIO * playedSummary.opponentMeanShots,
+            "mirror ${mirrorSummary.opponentMeanShots}, random ${playedSummary.opponentMeanShots}",
+        )
+    }
+
     private companion object {
+        val mirrorSummary: MatchSummary by lazy {
+            BotMatchSimulation(opponent = Opponent.tournamentBot).run(0 until GAME_COUNT)
+        }
+
+        const val MIRROR_MIN_WIN_PERCENTAGE = 20.0
+        const val MIRROR_MAX_WIN_PERCENTAGE = 80.0
+
         val parityHuntSummary: MatchSummary by lazy {
             BotMatchSimulation(opponent = Opponent.parityHuntBot).run(0 until GAME_COUNT)
         }
