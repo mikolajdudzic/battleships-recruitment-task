@@ -1,19 +1,17 @@
 # .github/workflows/build.yml
 #
 # Builds the project and runs all checks (`./gradlew check`: compilation, tests, ktlint and detekt)
-# on every pull request and on every push to main (currently disabled, see `on:` below).
+# on every pull request, on every push to main and when started by hand.
 # On failure the Gradle reports are uploaded as an artifact (kept for 7 days).
 #
 # Uses only official actions/* actions – no third-party actions.
 
 name: Build
 
-# DISABLED for now: the workflow runs only when started by hand (GitHub Actions budget is blocked).
-# To enable it again, replace `workflow_dispatch:` with:
-#   pull_request:
-#   push:
-#     branches: [main]
 on:
+  pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

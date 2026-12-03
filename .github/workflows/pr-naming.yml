@@ -10,14 +10,10 @@
 
 name: PR naming
 
-# DISABLED for now (GitHub Actions budget is blocked). A manual run is not useful: the script reads the pull
-# request payload, which a manual run does not have, so it fails.
-# To enable it again, replace `workflow_dispatch:` with:
-#   pull_request:
-#     # `synchronize` is needed so the required status check is reported on every new head commit
-#     types: [opened, edited, synchronize, reopened]
 on:
-  workflow_dispatch:
+  pull_request:
+    # `synchronize` is needed so the required status check is reported on every new head commit
+    types: [opened, edited, synchronize, reopened]
 
 permissions:
   pull-requests: read
