@@ -1,6 +1,6 @@
 # ADR 0003: Package structure, contract types in the core, bot isolation by import test
 
-- **Status:** Accepted (log package amended 2026-12-02, see the note at the end)
+- **Status:** Accepted
 - **Date:** 2026-12-01
 
 ## Context
