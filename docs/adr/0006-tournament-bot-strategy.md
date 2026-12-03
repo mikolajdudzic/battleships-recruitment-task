@@ -236,6 +236,27 @@ column is the mean number of shots that opponent needs on the fleets the bot hid
   shooter; the section above does.
 - No forfeit and no invalid move in 2000 games, against both opponents.
 
+### Two tournament bots against each other
+
+A mirror match through the engine (`./gradlew simulation`, 1000 games, seeds 0 until 1000): `TournamentBot`
+is both player 1 and player 2, and the first shooter is drawn at random in each game. It checks the
+engine and the bot under a symmetric load and shows whether a seat has an edge.
+
+| Games | Player 1 won | Forfeits | Invalid moves (player 1) | Player 1, mean shots | Player 2 needs on the fleets of player 1 |
+|---|---|---|---|---|---|
+| 1000 | 521 (52.10 %) | 0 | 0 | 48.43 | 50.97 |
+
+- Player 1 won 52.1 % of the games. For two equal bots and a random first shooter the expectation is 50 %,
+  with a standard error of 1.6 points at 1000 games, so z is about 1.3: **no seat has a measurable edge**.
+- The 48.43 mean shots of player 1 is not comparable with the 50.97: a game ends when a fleet is sunk, so
+  player 1's count is cut short in every game it loses. The 50.97 is measured on the fleets player 1 hid with
+  the density shooter, to the end, and agrees with the 50.95 of the neutral placement in 7c-2: the opponent
+  is the same bot, not a weaker or a stronger one.
+- No forfeit in 1000 games for either side. The invalid-move counter covers player 1 only (it is the
+  `CheckedBot` around our bot); an invalid move of player 2 that does not end the game is not counted.
+- A mirror match says nothing about the strength of the bot, only that the engine and the bot are
+  consistent. The strength is in the two tables above.
+
 ## Rejected alternatives
 
 - **Take the page literally** (shoot the columns 1, 5, 10 and "easy" cells first, expect
