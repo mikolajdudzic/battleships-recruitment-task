@@ -90,6 +90,11 @@ class OptInSimulationTest {
         playAndPrint(Opponent.parityHuntBot)
     }
 
+    @Test
+    fun `two tournament bots against each other through the engine`() {
+        playAndPrint(Opponent.tournamentBot)
+    }
+
     private fun playAndPrint(opponent: Opponent) {
         val summary: MatchSummary = BotMatchSimulation(opponent = opponent).run(seedRange)
 

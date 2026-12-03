@@ -29,7 +29,11 @@ internal class Opponent(val name: String, val factory: OpponentFactory, val metr
             { config, random -> RandomBot(config, random) },
             ShotCounter::randomShotCount,
         )
-        val tournamentBot: Opponent get() = TODO()
+        val tournamentBot = Opponent(
+            "tournament bot",
+            { _, random -> TournamentBot(random) },
+            ShotCounter::densityShotCount,
+        )
         val parityHuntBot = Opponent(
             "parity hunt bot",
             { config, random -> ParityHuntBot(config, random) },
