@@ -11,8 +11,8 @@ The project is developed test-first (see `CLAUDE.md`): `test-writer` writes the 
 | Tool | What it does |
 |---|---|
 | Subagents (`.claude/agents/`) | `architect`, `implementer`, `test-writer`, `runner`, `pre-commit-reviewer`, `principal-reviewer`, `chores` split the work by risk and cost |
-| Skill `git-naming` | Branch, commit and PR title convention, meant to be checked by the `pr-naming` workflow (disabled, #29) |
-| CI (`.github/workflows/`) | The build workflow exists, but its pipelines are disabled (#29); `./gradlew check` is run locally |
+| Skill `git-naming` | Branch, commit and PR title convention, checked by the `pr-naming` workflow |
+| CI (`.github/workflows/`) | `build` runs `./gradlew check` on every pull request and push to main; `pr-naming` checks the PR title and branch name |
 
 ## How I work with the agent: write, review, adjust
 
