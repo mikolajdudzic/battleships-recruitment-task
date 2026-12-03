@@ -49,3 +49,9 @@ positions, ships and shot results, which the contract already defines.
 - The core and the bot both see the contract, but the bot never sees the core. A rule that
   exists on both sides is kept in step as ADR 0002 describes: board constants by the
   agreement test, adjacency by shared placement examples.
+
+## Amendment 2026-12-02 (D15)
+
+Only the log writer lives in `src/main/kotlin/jd/mg/ships/log`. The parser and validator moved to
+`src/test/kotlin` under the same package, because nothing but tests reads a log back (D15); the
+one-source-set decision above is otherwise unchanged.

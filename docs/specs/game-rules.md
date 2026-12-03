@@ -252,7 +252,7 @@ A *move* is one answer to `placeShip` or `chooseShot`.
 - It never throws. Both methods have a fallback: `chooseShot` returns any available
   position, `placeShip` returns any valid placement of any remaining size.
 - It does no I/O and starts no threads. **[Interpretation]** Our target is at most 50 ms
-  per call, including the first call on a cold JVM. Tests check the maximum over many seeds.
+  per call. Tests check the maximum over many seeds on a warm JVM; none runs on a cold JVM.
 
 ## 8. Log format
 

@@ -280,7 +280,8 @@ engine and the bot under a symmetric load and shows whether a seat has an edge.
   measured gain (preferring the first, middle and last column, +3.48 shots against our own
   density shooter).
 - Each call recounts the density: a few distinct sizes x 2 directions x 100 cells x at most 5
-  cells, far below 50 ms; the simulation checks the maximum over many seeds, also on a cold JVM.
+  cells, far below 50 ms; tests check the maximum over many seeds on a warm JVM. The simulation
+  itself measures no call time; nothing runs on a cold JVM.
 - Spec 3.3 is amended in the same PR: it no longer names a fixed fallback layout.
 - The adjacency rule exists in the bot and in the engine (ADR 0002). The tests of the bot's
   placements use the engine's `PlacementValidation` and `FleetPlacement` (tests may import

@@ -82,26 +82,26 @@ tests from the spec, then the logic."
 ## Time, cost and results
 
 **Time.** The task estimates 2-4 hours; this took longer on purpose (see "Scope" in the README). Git
-shows the span: first commit 2026-12-01 12:16, last 2026-12-03 14:35, with commits in 24 different clock hours.
-My own effective working time: about 1 day.
+shows the span: first commit 2026-12-01 12:16, last 2026-12-04 00:43 (#45), with commits in 27 different
+clock hours up to that point. My own effective working time: about 1 day.
 
-**What the work consisted of.** 41 pull requests: 40 merged, 1 closed without merging. About 1.5k lines of
-production code and about 10k lines of tests.
+**What the work consisted of.** Up to #45: 45 pull requests, 43 merged, 2 closed without merging. About
+1.5k lines of production code and about 10k lines of tests.
 
 | Group | PRs | Content |
 |---|---|---|
 | Needed for the task | 15 | contract, build and lint, rules core, game loop, bot guard, log writer, random bot, CLI, the bot, README, sample log |
-| Supporting | 21 | rules spec, ADRs, plan, agent and CI setup, documentation polish |
+| Supporting | 24 | rules spec, ADRs, plan, agent and CI setup, documentation polish (including the mutable-collection-state refactor, #44, and the docs fixes of #45) |
 | Beyond the task | 4 | log validator (test code only), placement measurement harness and two measurements |
-| Rejected | 1 | custom detekt rules for the naming convention: too heavy for one rule, closed without merging |
+| Closed without merging | 2 | #38 (custom detekt rules for the naming convention: too heavy for one rule); #42 (superseded by #43 before merge) |
 
-The 25 merged PRs outside the first group are what stretched the work; the README names the validator and the
+The 28 merged PRs outside the first group are what stretched the work; the README names the validator and the
 measurements as extra.
 
 **What the agent got wrong and what review caught** (counted from PR comments and the change log of
 `docs/PLAN.md`, so it is a floor, not a full audit):
 
-- **About 30 inline review comments from me on 7 of the 40 merged PRs**, 20 of them on the first rules PR. Most
+- **About 30 inline review comments from me on 7 of the 43 merged PRs**, 20 of them on the first rules PR. Most
   led to a change.
 - **5 defects of substance that reached a pull request**: the neighbour function returned off-board cells; a
   `grantsExtraShot` function for a rule that does not exist (it always returned `false`), which the agent first

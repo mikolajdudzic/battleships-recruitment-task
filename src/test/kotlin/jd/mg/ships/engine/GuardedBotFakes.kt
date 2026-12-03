@@ -148,8 +148,8 @@ internal class ProbeBot(private val interruptFirstCall: Boolean = false) : Bot {
     private fun probe() {
         val now: Int = active.incrementAndGet()
         maxActive.updateAndGet { maxOf(it, now) }
-        threadList += Thread.currentThread()
-        interruptedOnEntryList += Thread.currentThread().isInterrupted
+        threadList.add(Thread.currentThread())
+        interruptedOnEntryList.add(Thread.currentThread().isInterrupted)
         Thread.yield()
         if (interruptFirstCall && threadList.size == 1) Thread.currentThread().interrupt()
         active.decrementAndGet()
