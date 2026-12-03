@@ -24,12 +24,21 @@ internal fun interface OpponentFactory {
 /** Player 2 of a simulated match: how it is built, and the metric that counts the shots it needs on a fleet. */
 internal class Opponent(val name: String, val factory: OpponentFactory, val metric: ShotMetric) {
     companion object {
-        val randomBot = Opponent("random bot", { config, random -> RandomBot(config, random) }, ShotCounter::randomShotCount)
-        val parityHuntBot = Opponent("parity hunt bot", { config, random -> ParityHuntBot(config, random) }, ShotCounter::parityShotCount)
+        val randomBot = Opponent(
+            "random bot",
+            { config, random -> RandomBot(config, random) },
+            ShotCounter::randomShotCount,
+        )
+        val parityHuntBot = Opponent(
+            "parity hunt bot",
+            { config, random -> ParityHuntBot(config, random) },
+            ShotCounter::parityShotCount,
+        )
     }
 }
 
 /** What many games of [TournamentBot] (player 1) against an [Opponent] (player 2) showed. */
+@Suppress("LongParameterList") // a flat record of the numbers that one table row prints
 internal class MatchSummary(
     val opponentName: String,
     val gameCount: Int,
@@ -44,8 +53,8 @@ internal class MatchSummary(
 
 /**
  * Plays the tournament bot against `RandomBot` through the real engine, one game per seed. A game ends when a fleet
- * is sunk, so the losing side's shot count is cut short; `randomMeanShots` is therefore not read from the games but
- * measured on the fleets the bot hid: the shots a `RandomBot` needs to sink them. The bot has the board of ADR 0002,
+ * is sunk, so the losing side's shot count is cut short; `opponentMeanShots` is therefore not read from the games but
+ * measured on the fleets the bot hid: the shots the opponent needs to sink them. The bot has the board of ADR 0002,
  * so [config] must have the default board; the move limit is generous, so a loaded machine does not forfeit a game.
  */
 internal class BotMatchSimulation(
@@ -64,8 +73,8 @@ internal class BotMatchSimulation(
 
     fun run(seedRange: IntRange): MatchSummary {
         val playedList: List<Played> = seedRange.map(::play)
-        val randomShotList: List<Int> = seedRange.zip(playedList).map { (seed, played) ->
-            ShotCounter.randomShotCount(config, played.result.player1Fleet, seed)
+        val opponentShotList: List<Int> = seedRange.zip(playedList).map { (seed, played) ->
+            opponent.metric.shotCount(config, played.result.player1Fleet, seed)
         }
 
         return MatchSummary(
@@ -75,7 +84,7 @@ internal class BotMatchSimulation(
             forfeitCount = playedList.count { it.result.endReason != EndReason.FLEET_SUNK },
             invalidMoveCount = playedList.sumOf { it.invalidMoveCount },
             botMeanShots = playedList.map { it.result.player1ShotCount }.average(),
-            opponentMeanShots = randomShotList.average(),
+            opponentMeanShots = opponentShotList.average(),
         )
     }
 
@@ -83,7 +92,7 @@ internal class BotMatchSimulation(
         val random = Random(seed)
         val checked = CheckedBot(TournamentBot(random), config)
         val guard1 = GuardedBot(checked, config.moveTimeLimit)
-        val guard2 = GuardedBot(RandomBot(config, random), config.moveTimeLimit)
+        val guard2 = GuardedBot(opponent.factory.create(config, random), config.moveTimeLimit)
 
         try {
             val result: GameResult = Game(config, guard1, guard2, random, ignoreEvents).play()

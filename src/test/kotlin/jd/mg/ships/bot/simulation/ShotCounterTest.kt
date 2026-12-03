@@ -128,7 +128,7 @@ class ShotCounterTest {
     }
 
     @Test
-    fun `the parity count is between the cells of the fleet and the cells of the board, and the same for the same seed`() {
+    fun `the parity count is between the fleet cells and the board cells, and the same for the same seed`() {
         val fleetCellCount: Int = smallConfig.fleet.sum()
         val boardCellCount: Int = smallConfig.boardWidth * smallConfig.boardHeight
 
@@ -169,7 +169,7 @@ class ShotCounterTest {
             randomTotal += ShotCounter.randomShotCount(RulesConfig.DEFAULT, fleet, seed)
         }
 
-        // About 63 against 97 shots a game: the bound leaves a wide margin, it only proves that the opponent is stronger.
+        // About 63 against 97 shots a game: the bound is wide and only shows a stronger opponent.
         assertTrue(parityTotal * 5 < randomTotal * 4, "parity $parityTotal, random $randomTotal")
     }
 

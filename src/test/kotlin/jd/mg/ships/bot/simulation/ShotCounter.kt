@@ -37,7 +37,8 @@ internal object ShotCounter {
         shotCount(config, fleet, BotShooter(RandomBot(config, shooterStream(seed))))
 
     /** The shots a [ParityHuntBot] needs: checkerboard hunt, then it finishes the ship along its axis. */
-    fun parityShotCount(config: RulesConfig, fleet: List<ShipPlacement>, seed: Int): Int = TODO()
+    fun parityShotCount(config: RulesConfig, fleet: List<ShipPlacement>, seed: Int): Int =
+        shotCount(config, fleet, BotShooter(ParityHuntBot(config, shooterStream(seed))))
 
     private fun shooterStream(seed: Int): Random = Random(seed xor SHOOTER_STREAM_MASK)
 

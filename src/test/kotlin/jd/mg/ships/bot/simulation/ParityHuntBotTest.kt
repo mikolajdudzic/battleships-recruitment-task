@@ -14,7 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The shooter of [ParityHuntBot]: the contract of spec 6 and 7, then checkerboard hunt and finishing along the axis. */
+/** [ParityHuntBot]: the contract of spec 6 and 7, then checkerboard hunt and finishing along the axis. */
 class ParityHuntBotTest {
     private val config: RulesConfig = RulesConfig.DEFAULT
     private val allList: List<Position> = Geometry(config).allPositionList()
