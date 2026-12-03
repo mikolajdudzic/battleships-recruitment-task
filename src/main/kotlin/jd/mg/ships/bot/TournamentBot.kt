@@ -7,7 +7,7 @@ import jd.mg.ships.tournament.api.Shot
 import kotlin.random.Random
 
 /**
- * The tournament bot (ADR 0006, D10).
+ * The tournament bot (ADR 0006).
  *
  * - [placeShip] returns the next ship of a plan for the whole fleet ([PlacementPlanner]), so a dense board cannot
  *   dead-end it, and re-plans from `ownFleet` when the engine disagrees or rejects an answer.

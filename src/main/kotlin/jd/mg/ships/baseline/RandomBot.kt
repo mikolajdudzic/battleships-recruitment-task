@@ -10,7 +10,7 @@ import jd.mg.ships.tournament.api.ShipPlacement
 import kotlin.random.Random
 
 /**
- * The baseline opponent (plan step 5): places its ships at random and shoots at random.
+ * The baseline opponent: places its ships at random and shoots at random.
  *
  * - [placeShip] returns a random valid placement. A dense board can dead-end a greedy random fleet (spec 3), so
  *   each call first plans the whole rest of the fleet at random, tries again when a plan dead-ends, and answers

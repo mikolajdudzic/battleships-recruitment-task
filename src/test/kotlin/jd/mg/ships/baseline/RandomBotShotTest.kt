@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Shooting of [RandomBot]: a purely random strategy that ignores every result (plan step 5). */
+/** Shooting of [RandomBot]: a purely random strategy that ignores every result. */
 class RandomBotShotTest {
     private val config = RulesConfig(boardWidth = 6, boardHeight = 4, fleet = listOf(3, 2, 2))
     private val positionList: List<Position> = Geometry(config).allPositionList()

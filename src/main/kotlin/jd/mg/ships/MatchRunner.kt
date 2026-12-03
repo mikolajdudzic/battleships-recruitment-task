@@ -16,7 +16,7 @@ import java.time.Clock
 import kotlin.random.Random
 
 /**
- * Plays one match and writes its log to [directory] (plan step 6, spec 8, D8).
+ * Plays one match and writes its log to [directory] (spec 8).
  *
  * [player1] is our bot ([TournamentBot] by default) and [player2] the baseline opponent ([RandomBot] by default)
  * (spec 4); both are built by the caller, one instance per match, and are wrapped in guards that this class closes
@@ -36,8 +36,8 @@ internal class MatchRunner(
 ) {
     /**
      * Plays the match, prints the path of the log on [out] and returns the exit code:
-     * - [EXIT_OK] for every played match, whoever wins or forfeits (D8);
-     * - [EXIT_LOG_EXISTS] when the log file already exists, which is reported on [err] (D8);
+     * - [EXIT_OK] for every played match, whoever wins or forfeits;
+     * - [EXIT_LOG_EXISTS] when the log file already exists, which is reported on [err];
      * - [EXIT_LOG_FAILED] when the log cannot be written for another reason (a missing directory, a full disk),
      *   which is reported on [err].
      */

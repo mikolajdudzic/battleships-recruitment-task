@@ -32,7 +32,7 @@ class MatchRunnerTest {
     private val out = ByteArrayOutputStream()
     private val err = ByteArrayOutputStream()
 
-    /** The file name of the sample log: the first line is stamped 19:59:48.680 in +02:00 (spec 8, D7). */
+    /** The file name of the sample log: the first line is stamped 19:59:48.680 in +02:00 (spec 8). */
     private val expectedName = "ships-game-20261119-195948.log"
 
     private fun runner(

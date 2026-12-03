@@ -11,7 +11,7 @@ import java.time.ZoneId
 internal data class LogLine(val instant: Instant, val text: String)
 
 /**
- * Projects the events of one game to player 1's log (spec 8, D7). Each line is stamped from [clock] when the
+ * Projects the events of one game to player 1's log (spec 8). Each line is stamped from [clock] when the
  * event is received, so `game-over` and every `enemy-ship` line carry the time of the end of the game.
  * Nothing is written here; [GameLogFileWriter] writes the text once.
  */
@@ -26,7 +26,7 @@ internal class GameLogRecorder(private val clock: Clock) : GameListener {
     val zone: ZoneId
         get() = clock.zone
 
-    /** The instant of the first line, or `null` while there is none; names the log file (D7). */
+    /** The instant of the first line, or `null` while there is none; names the log file (spec 8). */
     val firstInstant: Instant?
         get() = lines.firstOrNull()?.instant
 

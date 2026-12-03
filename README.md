@@ -3,6 +3,13 @@
 A Kotlin implementation of the battleships game: a rules core, a game engine with a match runner, a
 baseline opponent and a tournament bot. The task is described in [docs/TASK.md](docs/TASK.md).
 
+## Scope
+
+The task was estimated at 2-4 hours. I deliberately went wider than that to show the process: a rules
+specification, ADRs, TDD and review by agents (see [AI_USAGE.md](AI_USAGE.md)). The minimal version would be
+the rules core, the game loop with the bot guard, the log writer and a bot with a density-based shooter.
+The rest (the simulations, the measured placement decision of ADR 0006, the validator of the log) is extra.
+
 ## Requirements
 
 - JDK 21 (the Gradle toolchain is `jvmToolchain(21)` in `build.gradle.kts`) must be installed; the Gradle wrapper
