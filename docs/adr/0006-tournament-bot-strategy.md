@@ -205,6 +205,14 @@ neutral placement is 70.82 shots (the density shooter needs 50.95).
 
 Run it with `./gradlew simulation --tests '*OptInSimulationTest.soft placement weights against neutral weights, measured with the parity hunt shooter*'`.
 
+### Why the placement stays uniform
+
+The sign flips with the shooter. Ships at the border are harder to find for the density shooter, because
+it has the lowest density there (the mechanism expected in the section above), but easier to find for the
+parity shooter (for this one only the sign was measured, the reason was not investigated). We do not know
+which shooter the tournament rival uses, so no deviation from the uniform distribution is safe. Uniform
+is the safest choice, because it has no bias that an opponent could exploit.
+
 ### Check against a stronger opponent through the engine
 
 Until now the only opponent in a played match was `RandomBot`, which ignores every result and so says
