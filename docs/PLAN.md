@@ -1,6 +1,6 @@
 # Implementation plan
 
-- **Status:** Draft, awaiting approval of decisions
+- **Status:** Done
 - **Date:** 2026-12-01
 
 ## Principles
@@ -55,14 +55,14 @@ Order: 0 → 1a → 1b → 2 → {3, 4a, 5} → 4b → 6, 7a, 7b-1, 7b-2, 7c-1 a
 |---|---|---|
 | D1 | Bot.kt stays in place; bot isolation by an import-scanning test (no source sets) | approved |
 | D2 | Core uses types from tournament.api as value types | approved |
-| D3 | remainingShipSizes in the order from configuration, spec fix | pending approval |
+| D3 | remainingShipSizes in the order from configuration, spec fix | approved |
 | D4 | Timeout and exception in onShotResult after the winning shot do not change the result | approved |
 | D5 | boardWidth and boardHeight instead of boardSize | approved |
 | D6 | Timeout model: injected `kotlin.time.TimeSource`, measurement on a worker thread, hard deadline, daemon thread, exitProcess (ADR 0005) | approved |
 | D7 | Log with timestamps at the moment of the event, written once at the end, file name from the instant of the first line | approved |
 | D8 | Exit code 0 for every played match; on log name collision an error and exit code 1 (the error is in the log writer, the exit code in the CLI, step 6) | approved |
 | D9 | No kotest; property tests as seeded loops | approved |
-| D10 | Classes jd.mg.ships.bot.TournamentBot and jd.mg.ships.baseline.RandomBot | pending approval |
+| D10 | Classes jd.mg.ships.bot.TournamentBot and jd.mg.ships.baseline.RandomBot | approved |
 | D11 | Review of the plan by principal-reviewer before step 1 | approved |
 | D12 | Split of step 1 into 1a and 1b (and of 7b into two PRs) | approved |
 | D13 | Functions internal in the skeleton, because the tests call them | approved |
@@ -97,3 +97,4 @@ Each entry: date, what changed, why.
 - 2026-12-02: step 7c-1 (measurement harness, test code in `bot/simulation`, `./gradlew simulation`): ADR 0006 said a weight stays if it "lowers the mean", which is the wrong direction; the metric is the number of shots the density shooter needs to sink the fleet, so a weight stays if it raises the mean by more than two standard errors. First numbers on 1000 paired seeds: border hugging +4.85 shots vs uniform (z 26.0), centre hugging -2.4 (z -13.8), uniform vs uniform z 0.2; the tournament bot beat `RandomBot` in 1000 of 1000 games with 51 shots against 98 for a random shooter on the same fleets. The weights (7c-2) are measured against this harness.
 - 2026-12-02: step 7c-2 (measurement of the soft weights, 1000 paired seeds, factor 3): vertical (tip 4) and grouping (tip 5) stay below the 2 SE bar (z -0.1 and 1.6), avoiding the columns 1, 5, 10 (tip 1) hurts (-1.16 shots, z -6.8), and preferring them, the opposite of the page, helps (+3.48 on a neutral mean of 50.95, z 19.2). The harness got `WeightedPlacementSource` and the weights as test code; the numbers are in ADR 0006. The owner decided to keep the placement uniform (no production weights), approved D16 and ADR 0006 is Accepted.
 - 2026-12-02: step 8 (closing): README (full class name, the seven files to copy, run commands), `AI_USAGE.md` with an example of step 7, and a sample log from `./gradlew run` in the repository root. The final review by `principal-reviewer` follows before the submission.
+- 2026-12-03: all decisions are approved (D3 and D10 were the last two still pending; the code and the spec already follow them) and the plan status is Done. Only the final review by `principal-reviewer` and the submission remain, outside the plan.
