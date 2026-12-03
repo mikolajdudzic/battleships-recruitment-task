@@ -205,6 +205,29 @@ neutral placement is 70.82 shots (the density shooter needs 50.95).
 
 Run it with `./gradlew simulation --tests '*OptInSimulationTest.soft placement weights against neutral weights, measured with the parity hunt shooter*'`.
 
+### Check against a stronger opponent through the engine
+
+Until now the only opponent in a played match was `RandomBot`, which ignores every result and so says
+little about a tournament. The same engine match (`./gradlew simulation`, 1000 games, seeds 0 until 1000,
+the real `Game` with guards and the 10 s move limit) was played against `ParityHuntBot`. The opponent
+column is the mean number of shots that opponent needs on the fleets the bot hid.
+
+| Opponent | Bot won | Forfeits | Invalid moves | Bot, mean shots | Opponent, mean shots on the same fleets |
+|---|---|---|---|---|---|
+| `RandomBot` | 1000 of 1000 | 0 | 0 | 51.04 | 97.65 |
+| `ParityHuntBot` | 999 of 1000 | 0 | 0 | 51.03 | 70.85 |
+
+- The bot needs about 20 shots fewer than the parity opponent on the same fleets (a gap of about 28 %),
+  and still wins 99.9 % of the games. The first shooter is drawn at random in each game, so this is not a
+  head start.
+- The parity opponent is clearly stronger than `RandomBot` (70.85 against 97.65 shots) and clearly weaker
+  than the tournament bot. It is a stronger reference, not the strongest possible one: a density shooter of
+  our own kind would be a mirror, and the real opponents are unknown. The result says that the bot beats
+  the usual hand-written baseline by a wide margin, not that it wins any tournament.
+- The opponent places its ships at random, so this match does not test our placement against a smart
+  shooter; the section above does.
+- No forfeit and no invalid move in 2000 games, against both opponents.
+
 ## Rejected alternatives
 
 - **Take the page literally** (shoot the columns 1, 5, 10 and "easy" cells first, expect
