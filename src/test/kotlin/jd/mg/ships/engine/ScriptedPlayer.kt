@@ -40,17 +40,17 @@ internal class ScriptedPlayer(
     private val resultQueue = ArrayDeque(results)
 
     override fun chooseShip(ownFleet: List<ShipPlacement>, remainingShipSizes: List<Int>): ShipAnswer {
-        callLog += Call.ChooseShip(id, ownFleet.toList(), remainingShipSizes.toList())
+        callLog.add(Call.ChooseShip(id, ownFleet.toList(), remainingShipSizes.toList()))
         return placementQueue.removeFirstOrNull() ?: throw AssertionError("unexpected call chooseShip of $id")
     }
 
     override fun chooseShot(availablePositions: List<Position>): ShotAnswer {
-        callLog += Call.ChooseShot(id, availablePositions.toList())
+        callLog.add(Call.ChooseShot(id, availablePositions.toList()))
         return shotQueue.removeFirstOrNull() ?: throw AssertionError("unexpected call chooseShot of $id")
     }
 
     override fun onShotResult(shot: Shot): ReportAnswer {
-        callLog += Call.OnShotResult(id, shot)
+        callLog.add(Call.OnShotResult(id, shot))
         return resultQueue.removeFirstOrNull() ?: Done
     }
 }
@@ -60,7 +60,7 @@ internal enum class Draw { ZEROS, ONES }
 /** A random source whose bits are all zero or all one; every use is recorded as [Call.RandomDraw]. */
 internal class FixedBitsRandom(private val draw: Draw, private val callLog: MutableList<Call>) : Random() {
     override fun nextBits(bitCount: Int): Int {
-        callLog += Call.RandomDraw
+        callLog.add(Call.RandomDraw)
         return if (draw == Draw.ZEROS || bitCount == 0) 0 else -1 ushr (Int.SIZE_BITS - bitCount)
     }
 }
@@ -197,8 +197,8 @@ internal class TestGame(
     fun callListOf(player: PlayerId): List<Call> = callLog.filter { callPlayer(it) == player }
 
     private fun record(event: GameEvent) {
-        events += event
-        callLog += Call.Emitted(event)
+        events.add(event)
+        callLog.add(Call.Emitted(event))
     }
 
     private fun scriptedPlayer(id: PlayerId, script: Script) =
