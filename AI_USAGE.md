@@ -35,6 +35,7 @@ logic exists, and `architect` / `implementer` write the logic until those tests 
 |---|---|
 | Skill `git-naming` | Convention for branches, commits and PR titles, checked by the `pr-naming` workflow |
 | CI (`.github/workflows/`) | `build` runs `./gradlew check` on every pull request and push to `main`; `pr-naming` checks the PR title and the branch name |
+| `docs/adr/` | Architecture decision records. The agent writes them itself (the `architect` drafts, `chores` saves them) before the code they concern, `principal-reviewer` judges them, and they become *Accepted* only after I approve |
 | `docs/PLAN.md` | The implementation plan and its current state, so an agent in a cleared session with a fresh context knows quickly what to do next |
 
 ---
@@ -53,7 +54,11 @@ logic exists, and `architect` / `implementer` write the logic until those tests 
    trivial fix is committed until I have looked at it.
 4. **I decide what stays.** I ask for alternatives, look at them and at the consequences of each, and then
    keep, change or revert. The agent applies the change and shows the result of the checks again.
-5. **`docs/PLAN.md` carries the context.** The agent wrote the plan so that a session started with a cleared
+5. **The agent documents its own decisions and mine.** Each non-trivial decision, whether the agent's or one I
+   made in review, is written down by the agent as an ADR in `docs/adr/` (six so far) and in the change log of
+   `docs/PLAN.md`, so I review the reasoning in a pull request before the code, and an ADR is amended when
+   review changes the design (as in ADR 0004 and ADR 0006).
+6. **`docs/PLAN.md` carries the context.** The agent wrote the plan so that a session started with a cleared
    context can read it and continue from the right step.
 
 ---
