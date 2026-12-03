@@ -9,6 +9,23 @@ convention.
 - A function that returns a `List` has a name ending in `List` (`shipCellList`, `edgeNeighbourList`),
   so the return type is visible at the call site.
 - A `Map` has a name ending in `Map` (`fleetMap`, `shotCountMap`), for the same reason.
+- The detekt rules `ListFunctionName` and `MapName` (module `detekt-rules`) enforce the two rules above. They
+  read the source text only, with no type resolution, so they are a floor, not a guarantee: what they do not
+  check stays a review convention.
+  - **Checked:**
+    - any named function (member, local, extension, bodyless, generic) whose **declared** return type is
+      `List` or `MutableList`;
+    - any property, parameter (also of a plain constructor) or local variable whose **declared** type is
+      `Map` or `MutableMap`;
+    - both also when the type is nullable or written `kotlin.collections.List` / `kotlin.collections.Map`;
+    - a property or local variable (also top-level, `val` or `var`) with no declared type whose initializer
+      is a map factory (`mapOf`, `mutableMapOf`, `hashMapOf`, `emptyMap`, `buildMap`) or whose outermost
+      call is `toMap`, `associate`, `associateBy`, `associateWith` or `groupBy`.
+  - **Not checked:** other collection types (`Set`, `HashMap`), nested ones (`Set<List<Int>>`), a function
+    type (`(Map<Int, Int>) -> Unit`), `Map.Entry`, and a function with no declared return type.
+  - **Exempt:** an `override` function or property (also an `override val` constructor parameter), and the
+    parameters of an `override` function, because the supertype fixes their names.
+  - The suffix is case sensitive: `cellslist` and `fleetmap` are reported.
 - A local `val` whose type is not obvious from the right-hand side is written with its type
   (`val fleet: FleetPlacement = fleetMap.getValue(id)`), so a reader sees it without the IDE.
 
@@ -42,6 +59,6 @@ convention.
 
 ## Not enforced by a tool
 
-- Naming of list-returning functions and `Map` names, explicit types of non-obvious locals, the rule
+- Naming cases the detekt rules do not check (see "Naming"), explicit types of non-obvious locals, the rule
   against mutating collections, the nesting rule (it applies to tests too), the ban on our own generics
   and function-typed parameters, and the blank lines around `val` are review conventions.
