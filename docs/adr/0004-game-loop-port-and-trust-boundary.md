@@ -5,11 +5,11 @@
 
 ## Context
 
-Step 2 of the plan adds the game loop (`jd.mg.ships.engine.Game`). Section 6 of the
+This ADR covers the game loop (`jd.mg.ships.engine.Game`). Section 6 of the
 [game rules](../specs/game-rules.md) requires that the engine never trusts a bot: an exception or `null`
 is an invalid move, a move over `moveTimeLimit` or one that never returns loses at once, and the bot gets
-fresh read-only copies of its lists. The timing model (worker thread, hard deadline) is step 3 (D6).
-The log (step 4a, D7) is written once at the end, each line stamped from the injected `Clock` at the
+fresh read-only copies of its lists. The timing model (worker thread, hard deadline) belongs to the bot guard and has its own ADR
+([ADR 0005](0005-bot-guard-timing-model.md)). The log is written once at the end, each line stamped from the injected `Clock` at the
 moment of its event, and contains only valid actions. The game loop is the riskiest code and the most
 likely target of a live change in the interview (invalid-move limit, retryable timeout, turn rule).
 
@@ -21,7 +21,7 @@ likely target of a live change in the interview (invalid-move limit, retryable t
   (`ShotChosen(position)`) and `ReportAnswer` (`Done`). `Failed` (the call threw or returned `null`) and
   `TimedOut` (over the limit or never returned) are single objects that belong to all three types. A ship
   can therefore never be given where a shot is expected, and `Game` needs no case for a wrong kind.
-- **One trust boundary.** The bot guard (step 3) is the only adapter from `Bot` to `Player` and the
+- **One trust boundary.** The bot guard (`GuardedBot`) is the only adapter from `Bot` to `Player` and the
   only code that catches `Throwable`, maps a returned `null` to `Failed`, measures time and hands
   the bot read-only copies of its list arguments. `Game` has no `try`/`catch`, no clock and no time
   source; an exception thrown by a `Player` is an engine bug and propagates.
@@ -39,7 +39,7 @@ likely target of a live change in the interview (invalid-move limit, retryable t
   synchronously, when each fact is decided: `ShipPlaced(player, ship)` per accepted ship,
   `ShotFired(shooter, shot)` per valid shot, and `GameOver(result)` once, last. A valid shot is counted
   and `ShotFired` emitted before `onShotResult` is called. `GameOver` carries the `GameResult` that
-  `play()` returns. Invalid answers and timeouts emit nothing. The log recorder (`log`, step 4a) stamps
+  `play()` returns. Invalid answers and timeouts emit nothing. The log recorder (`log`) stamps
   each event from the `Clock` on receipt and projects player 1's perspective. `log` may depend on
   `engine`; `engine` never depends on `log`.
 
@@ -56,7 +56,7 @@ likely target of a live change in the interview (invalid-move limit, retryable t
   short loops; the rule is two lines in each (timeout, then too many invalid answers) and the limit
   comes from `RulesConfig`, so a different limit is still a configuration change.
 - **`play()` returns the events and the recorder stamps them afterwards:** every stamp would be the end
-  of the game, against D7.
+  of the game, against spec section 8 (each line carries the time of its event).
 - **An observer interface with one method per event:** default methods would silently ignore a new event
   type; with a sealed `GameEvent` an exhaustive `when` in the recorder fails to compile instead.
 - **`Game` stamps events from a `Clock`:** makes the loop time-dependent; only the log needs time.
@@ -74,7 +74,7 @@ likely target of a live change in the interview (invalid-move limit, retryable t
   `Game` tests do not cover them.
 - A bug in the bot guard that lets an exception escape crashes the game instead of counting as an
   invalid move.
-- The timing model of step 3 (D6) gets its own ADR, now 0005; PLAN step 3 is updated accordingly.
+- The timing model of the bot guard gets its own ADR, now 0005.
 
 ## Amendment 2026-12-02
 

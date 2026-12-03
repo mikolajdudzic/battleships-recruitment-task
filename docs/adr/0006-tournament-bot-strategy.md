@@ -1,6 +1,6 @@
 # ADR 0006: Strategy of the tournament bot
 
-- **Status:** Accepted (decision D16 of the plan; reviewed by principal-reviewer, approved by the owner; the placement weights were measured in 7c-2 and none was kept, placement stays uniform)
+- **Status:** Accepted (reviewed by principal-reviewer, approved by the owner; the placement weights were measured and none was kept, placement stays uniform)
 - **Date:** 2026-12-02
 
 ## Context
@@ -9,11 +9,11 @@ The owner chose [How to Win at Battleship](https://www.instructables.com/How-to-
 as the source of the strategy. The page teaches **psychology against a human opponent**; it has
 no algorithm. Its tips, numbered as in the page:
 
-- Placement (step 1): (1) avoid columns 1, 5 and 10, the most guessed; (2) avoid cells that are
+- Placement tips: (1) avoid columns 1, 5 and 10, the most guessed; (2) avoid cells that are
   easy to say (B2, J9); (3) prefer hard-to-say cells (H8, I2); (4) place mostly vertically, with
   one or two small ships horizontal; (5) keep ships in a close group, without a shared edge
   (a corner is fine); (6) leave empty space.
-- Shooting (step 2): the reverse of the placement tips; expect mostly horizontal ships; look for
+- Shooting tips: the reverse of the placement tips; expect mostly horizontal ships; look for
   patterns and symmetry; in a gap shoot the **middle** of the space a ship could still fit in
   (the page's example: a carrier between B1 and B7, shoot B4 or B5).
 
@@ -30,7 +30,7 @@ the invalid answer.
 
 ### Placement
 
-**Outcome of 7c-2:** the weights below were measured (see "Measuring the soft weights"), none was
+**Outcome of the measurement:** the weights below were measured (see "Measuring the soft weights"), none was
 adopted, and the bot draws its placements uniformly. The rest of this section is the design that
 was measured.
 
@@ -110,18 +110,18 @@ parameters that default to the constants of ADR 0002; `TournamentBot` always use
 planner and the shooter take a board so tests can use a 6 x 4 one; **one** neighbour
 function, used by the planner and the density, so a rule change is one edit), `PlacementPlanner`,
 `ShotKnowledge`, `DensityMap` and `ShotChooser` (hunt, target and the retry rule of shooting). The class
-name `jd.mg.ships.bot.TournamentBot` is D10.
+name `jd.mg.ships.bot.TournamentBot` is the owner's choice.
 
-- **7a:** the agreement test of the `BotBoard` constants against `RulesConfig.DEFAULT`, the plan with
+- **Placement and wiring:** the agreement test of the `BotBoard` constants against `RulesConfig.DEFAULT`, the plan with
   **uniform** draws, the deterministic re-plan, the retry rule, `chooseShot` returning a random
   available cell. `TournamentBot` is then playable, and `MatchRunner` switches player 1 to it.
   `chooseShot` before the first `placeShip` returns a random available cell. The `ShotChooser` is
   built lazily at the first shot call, from the fleet learned at the first `placeShip`.
-- **7b:** the density with hunt, then target, as two PRs. 7b-1 (hunt) holds `BotBoard`,
+- **Shooting:** the density with hunt, then target, as two PRs. The first (hunt) holds `BotBoard`,
   `ShotKnowledge`, `DensityMap`, `ShotChooser` and the **import-scan test** of ADR 0003 for `bot/**`
   and `rules/**`, so the isolation is enforced from the first bot file on. A `SUNK` result whose ship
   is missing, off the board, without the shot cell or already known counts as a hit only.
-- **7c:** the measurement harness (7c-1), then the measurement of the weights (7c-2); no weight was
+- **Measurement:** the harness, then the measurement of the weights; no weight was
   kept, the placement stays uniform.
 
 ## Measuring the soft weights
@@ -144,7 +144,7 @@ game against it whatever its weights. Neither shows anything. Instead:
   uniform against uniform on other seeds shows no difference (z 0.2). Tip 1 therefore stays out
   unless the weights PR measures otherwise.
 
-### Result of the weights measurement (7c-2)
+### Result of the weights measurement
 
 1000 paired seeds (0 until 1000), each tip as a weight of factor 3 (or 1/3 for the opposite) in a
 largest-first draw, against the same draw with no weights (`WeightedPlacementSource` in the
@@ -201,7 +201,7 @@ neutral placement is 70.82 shots (the density shooter needs 50.95).
   centre-hugging row (z 2.3) is of that size and is not read as a result. Why the density shooter and the
   parity shooter react in opposite ways was not investigated.
 - No tip passes the rule of the section above against this shooter either (none hides better by more than 2 SE
-  among the tips of the page), so the outcome of 7c-2 stands.
+  among the tips of the page), so the outcome of the first measurement stands.
 
 Run it with `./gradlew simulation --tests '*OptInSimulationTest.soft placement weights against neutral weights, measured with the parity hunt shooter*'`.
 
@@ -250,7 +250,7 @@ engine and the bot under a symmetric load and shows whether a seat has an edge.
   with a standard error of 1.6 points at 1000 games, so z is about 1.3: **no seat has a measurable edge**.
 - The 48.43 mean shots of player 1 is not comparable with the 50.97: a game ends when a fleet is sunk, so
   player 1's count is cut short in every game it loses. The 50.97 is measured on the fleets player 1 hid with
-  the density shooter, to the end, and agrees with the 50.95 of the neutral placement in 7c-2: the opponent
+  the density shooter, to the end, and agrees with the 50.95 of the neutral placement in the weights measurement: the opponent
   is the same bot, not a weaker or a stronger one.
 - No forfeit in 1000 games for either side. The invalid-move counter covers player 1 only (it is the
   `CheckedBot` around our bot); an invalid move of player 2 that does not end the game is not counted.
@@ -268,19 +268,19 @@ engine and the bot under a symmetric load and shows whether a seat has an edge.
   density covers both and is shorter to test; it tends towards a checkerboard without
   guaranteeing one.
 - **Uniform random placement only:** valid, but ignores what the owner took from the page. It is
-  the starting point of 7a and the reference of 7c.
+  the starting point of the placement and the reference of the measurement.
 - **Hard placement rules from the page** (never use columns 1, 5, 10; at most two horizontal
   ships): can make a dense fleet unplaceable. They are weights.
 - **A hard-coded fallback layout:** see Placement 3.
 
 ## Consequences
 
-- The placement weights have **no proven effect** against a bot opponent. 7c-2 measured them by the
+- The placement weights have **no proven effect** against a bot opponent. The measurement applied the
   rule above: none stays, and the owner chose to keep the placement uniform, also against the one
   measured gain (preferring the first, middle and last column, +3.48 shots against our own
   density shooter).
 - Each call recounts the density: a few distinct sizes x 2 directions x 100 cells x at most 5
-  cells, far below 50 ms; 7c checks the maximum over many seeds, also on a cold JVM.
+  cells, far below 50 ms; the simulation checks the maximum over many seeds, also on a cold JVM.
 - Spec 3.3 is amended in the same PR: it no longer names a fixed fallback layout.
 - The adjacency rule exists in the bot and in the engine (ADR 0002). The tests of the bot's
   placements use the engine's `PlacementValidation` and `FleetPlacement` (tests may import

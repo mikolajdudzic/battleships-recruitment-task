@@ -1,11 +1,11 @@
 # ADR 0005: Bot guard timing model: worker thread, elapsed time from an injected TimeSource, hard deadline
 
-- **Status:** Accepted (decision D6 of the plan; reviewed by principal-reviewer, approved by the owner, implemented in PR 22)
+- **Status:** Accepted (reviewed by principal-reviewer, approved by the owner, implemented in PR 22)
 - **Date:** 2026-12-02
 
 ## Context
 
-[ADR 0004](0004-game-loop-port-and-trust-boundary.md) makes the bot guard (`GuardedBot`, step 3) the only
+[ADR 0004](0004-game-loop-port-and-trust-boundary.md) makes the bot guard (`GuardedBot`) the only
 adapter from `Bot` to the engine's `Player` port and the only trust boundary. Section 6 of the
 [game rules](../specs/game-rules.md) says what it must guarantee:
 
@@ -26,8 +26,8 @@ without help from the bot.
   `allowCoreThreadTimeOut(true)` with a short keep-alive. The invariant is "one call of one bot at a
   time" (the caveat of ADR 0004: a retry never overlaps an abandoned call), not "one thread for ever".
   Daemon threads mean an abandoned call never keeps the JVM alive; the keep-alive means a finished game
-  leaves no idle threads behind, which matters in the step 7c simulation and in the tests. The guard is
-  `AutoCloseable`: `close()` calls `shutdownNow()`, so whoever plays the game (the CLI, step 6) ends the
+  leaves no idle threads behind, which matters in the bot simulations and in the tests. The guard is
+  `AutoCloseable`: `close()` calls `shutdownNow()`, so whoever plays the game (the CLI) ends the
   worker at once, and an abandoned call is interrupted; the idle time-out is only a safety net. A pool is used
   rather than a hand-written loop because it clears the interrupt flag between tasks: a bot that leaves
   the flag set cannot kill the worker.
@@ -74,8 +74,8 @@ without help from the bot.
 - **The guard never uses the log `Clock`** and the game loop never sees time (ADR 0004). The real-time
   wait of the hard deadline is the one place that waits on a real clock; the hang test uses a latch with
   a short `moveTimeLimit` and `hangGrace`, never `sleep`, and releases the latch in a `finally`.
-- **Exit.** The guard does not stop the JVM, and nothing may call it after `close()`. The CLI (step 6) ends with `exitProcess`, which ends the
-  daemon threads (D6).
+- **Exit.** The guard does not stop the JVM, and nothing may call it after `close()`. The CLI ends with `exitProcess`, which ends the
+  daemon threads.
 
 ## Rejected alternatives
 
@@ -118,5 +118,5 @@ without help from the bot.
 - A bot that catches `InterruptedException` and carries on is still abandoned; it cannot affect the
   result.
 - **Not covered:** constructing the bot. `GuardedBot` receives a `Bot` instance. A constructor that throws
-  or hangs is the caller's problem (step 6 builds our own bots only); spec section 6 says so. The
+  or hangs is the caller's problem (the CLI builds our own bots only); spec section 6 says so. The
   tournament engine's own handling of such a bot is not ours.
