@@ -41,7 +41,7 @@ class GameLogValidatorReplayTest {
 
     @Test
     fun `a logged sunk on a ship that still has unhit cells is a wrong result`() {
-        val text = logOf(replaceEvent(BASE_EVENT_LIST, 3, "shot: pos=(3,0) result=sunk ship-size=2"))
+        val text = logOf(replaceEventList(BASE_EVENT_LIST, 3, "shot: pos=(3,0) result=sunk ship-size=2"))
 
         assertOnlyProblem(TWO_SHIPS, text, WRONG_SHOT_RESULT, 3)
     }
@@ -63,22 +63,24 @@ class GameLogValidatorReplayTest {
 
     @Test
     fun `a shot of player 2 after player 1 sank the last ship is a shot after the final sink`() {
-        val extraShot = insertEvent(BASE_EVENT_LIST, 10, "enemy-shot: pos=(3,1) result=miss")
-        val text = logOf(replaceEvent(extraShot, 11, "game-over: result=win total-shots=4 enemy-total-shots=4"))
+        val extraShot = insertEventList(BASE_EVENT_LIST, 10, "enemy-shot: pos=(3,1) result=miss")
+        val text = logOf(replaceEventList(extraShot, 11, "game-over: result=win total-shots=4 enemy-total-shots=4"))
 
         assertOnlyProblem(TWO_SHIPS, text, SHOT_AFTER_FINAL_SINK, 10)
     }
 
     @Test
     fun `total-shots that is not the number of shot lines is a count mismatch`() {
-        val text = logOf(replaceEvent(BASE_EVENT_LIST, 10, "game-over: result=win total-shots=5 enemy-total-shots=3"))
+        val gameOver = "game-over: result=win total-shots=5 enemy-total-shots=3"
+        val text = logOf(replaceEventList(BASE_EVENT_LIST, 10, gameOver))
 
         assertOnlyProblem(TWO_SHIPS, text, SHOT_COUNT_MISMATCH, 10)
     }
 
     @Test
     fun `enemy-total-shots that is not the number of enemy-shot lines is a count mismatch`() {
-        val text = logOf(replaceEvent(BASE_EVENT_LIST, 10, "game-over: result=win total-shots=4 enemy-total-shots=4"))
+        val gameOver = "game-over: result=win total-shots=4 enemy-total-shots=4"
+        val text = logOf(replaceEventList(BASE_EVENT_LIST, 10, gameOver))
 
         assertOnlyProblem(TWO_SHIPS, text, SHOT_COUNT_MISMATCH, 10)
     }

@@ -26,7 +26,8 @@ class GameLogValidatorResultTest {
 
     @Test
     fun `player 2 fleet sunk but result loss is a result mismatch`() {
-        val text = logOf(replaceEvent(BASE_EVENT_LIST, 10, "game-over: result=loss total-shots=4 enemy-total-shots=3"))
+        val gameOver = "game-over: result=loss total-shots=4 enemy-total-shots=3"
+        val text = logOf(replaceEventList(BASE_EVENT_LIST, 10, gameOver))
 
         assertOnlyProblem(TWO_SHIPS, text, RESULT_MISMATCH, 10)
     }

@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
  * the fleet is also incomplete, so these tests only require the INVALID_PLACEMENT problem at the line.
  */
 class GameLogValidatorPlacementTest {
-    private fun withSecondShip(ship: String): String = logOf(replaceEvent(BASE_EVENT_LIST, 2, "place-ship: $ship"))
+    private fun withSecondShip(ship: String): String = logOf(replaceEventList(BASE_EVENT_LIST, 2, "place-ship: $ship"))
 
     @Test
     fun `a ship that overlaps an earlier ship is invalid`() {
@@ -29,8 +29,8 @@ class GameLogValidatorPlacementTest {
     @Test
     fun `a ship end to end with an earlier ship shares an edge and is invalid`() {
         // (2,0) is the next cell of the first ship, so the enemy-shot on it must be a hit to keep the replay right.
-        val shotHits = replaceEvent(BASE_EVENT_LIST, 4, "enemy-shot: pos=(2,0) result=hit")
-        val text = logOf(replaceEvent(shotHits, 2, "place-ship: size=2 pos=(2,0) dir=horizontal"))
+        val shotHits = replaceEventList(BASE_EVENT_LIST, 4, "enemy-shot: pos=(2,0) result=hit")
+        val text = logOf(replaceEventList(shotHits, 2, "place-ship: size=2 pos=(2,0) dir=horizontal"))
 
         assertHasProblem(TWO_SHIPS, text, INVALID_PLACEMENT, 2)
     }
@@ -72,8 +72,8 @@ class GameLogValidatorPlacementTest {
     @Test
     fun `ships of player 1 that touch by a corner are valid`() {
         // The second ship (2,1) horizontal touches (1,0) by the corner; the enemy-shot on (2,1) is then a hit.
-        val shotHits = replaceEvent(BASE_EVENT_LIST, 6, "enemy-shot: pos=(2,1) result=hit")
-        val text = logOf(replaceEvent(shotHits, 2, "place-ship: size=2 pos=(2,1) dir=horizontal"))
+        val shotHits = replaceEventList(BASE_EVENT_LIST, 6, "enemy-shot: pos=(2,1) result=hit")
+        val text = logOf(replaceEventList(shotHits, 2, "place-ship: size=2 pos=(2,1) dir=horizontal"))
 
         assertEquals(emptyList(), problemList(TWO_SHIPS, text))
     }

@@ -47,18 +47,19 @@ internal fun logOf(eventList: List<String>, stepMillis: Int = 1): String {
 }
 
 /** [eventList] with line [number] (from 1) replaced by [event]. */
-internal fun replaceEvent(eventList: List<String>, number: Int, event: String): List<String> =
+internal fun replaceEventList(eventList: List<String>, number: Int, event: String): List<String> =
     eventList.take(number - 1) + event + eventList.drop(number)
 
 /** [eventList] without line [number] (from 1). */
-internal fun removeEvent(eventList: List<String>, number: Int): List<String> =
+internal fun removeEventList(eventList: List<String>, number: Int): List<String> =
     eventList.take(number - 1) + eventList.drop(number)
 
 /** [eventList] with [event] inserted so that it becomes line [number] (from 1). */
-internal fun insertEvent(eventList: List<String>, number: Int, event: String): List<String> =
+internal fun insertEventList(eventList: List<String>, number: Int, event: String): List<String> =
     eventList.take(number - 1) + event + eventList.drop(number - 1)
 
-internal fun problemList(config: RulesConfig, text: String): List<LogProblem> = GameLogValidator(config).validate(text)
+internal fun problemList(config: RulesConfig, text: String): List<LogProblem> =
+    GameLogValidator(config).problemList(text)
 
 /** The log has exactly one problem, of [kind] at [lineNumber]. */
 internal fun assertOnlyProblem(config: RulesConfig, text: String, kind: ProblemKind, lineNumber: Int?) {
@@ -88,4 +89,4 @@ internal fun sampleLog(): String {
 
 /** The line number of the [LogSyntaxException] that parsing [text] throws. */
 internal fun parseFailureLine(text: String): Int =
-    assertFailsWith<LogSyntaxException> { GameLogParser.parse(text) }.lineNumber
+    assertFailsWith<LogSyntaxException> { GameLogParser.parseEntryList(text) }.lineNumber

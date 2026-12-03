@@ -14,8 +14,8 @@ class GameLogValidatorVariantTest {
 
     @Test
     fun `enemy ships may be listed in any order`() {
-        val swapped = removeEvent(BASE_EVENT_LIST, 12)
-        val text = logOf(insertEvent(swapped, 11, "enemy-ship: size=2 pos=(3,2) dir=horizontal"))
+        val swapped = removeEventList(BASE_EVENT_LIST, 12)
+        val text = logOf(insertEventList(swapped, 11, "enemy-ship: size=2 pos=(3,2) dir=horizontal"))
 
         assertEquals(noProblems, problemList(TWO_SHIPS, text))
     }

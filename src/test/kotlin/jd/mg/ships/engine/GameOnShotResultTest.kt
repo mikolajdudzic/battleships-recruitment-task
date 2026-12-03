@@ -145,7 +145,7 @@ class GameOnShotResultTest {
             val first: PlayerId = firstShooterOf(draw)
             val game = secondShooterTestGame(
                 draw,
-                shots = chosenShotList(winningShotListOf(first.opponent)),
+                shots = chosenShotList(winningShotList(first.opponent)),
                 results = listOf(TimedOut),
             )
 

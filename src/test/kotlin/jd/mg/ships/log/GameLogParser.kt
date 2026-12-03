@@ -29,7 +29,7 @@ internal object GameLogParser {
      * digits or does not fit an `Int`, an unknown direction or result, a `CR`, an empty line, or a text that is
      * empty or does not end with a line feed.
      */
-    fun parse(text: String): List<LogEntry> {
+    fun parseEntryList(text: String): List<LogEntry> {
         if (text.isEmpty() || !text.endsWith("\n")) throw LogSyntaxException(0, "the log must end with a line feed")
 
         val lineList: List<String> = text.dropLast(1).split("\n")

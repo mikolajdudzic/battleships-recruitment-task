@@ -17,7 +17,7 @@ import kotlin.test.assertEquals
 class GameLogParserTest {
     private val time: LocalTime = LocalTime.of(19, 59, 48, 680_000_000)
 
-    private fun parseOne(line: String): LogEntry = GameLogParser.parse(lf(line)).single()
+    private fun parseOne(line: String): LogEntry = GameLogParser.parseEntryList(lf(line)).single()
 
     @Test
     fun `place-ship parses to the ship with its first cell and direction`() {

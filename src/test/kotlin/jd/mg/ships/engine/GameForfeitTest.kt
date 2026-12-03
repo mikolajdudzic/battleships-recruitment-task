@@ -135,7 +135,7 @@ class GameForfeitTest {
         assertEquals(FLEET_1.take(1), result.player1Fleet)
         assertEquals(emptyList(), result.player2Fleet)
         assertEquals(0 to 0, result.player1ShotCount to result.player2ShotCount)
-        assertEquals(emptyList(), game.callListOf(PLAYER_2))
+        assertEquals(emptyList(), game.callList(PLAYER_2))
         assertTrue(game.callLog.none { it is Call.RandomDraw })
         assertTrue(game.events.none { it is GameEvent.ShotFired })
     }

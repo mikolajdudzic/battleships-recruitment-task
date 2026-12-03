@@ -100,8 +100,8 @@ internal class WeightedDrawing(
     fun fleetList(): List<ShipPlacement> {
         val sizeList: List<Int> = config.fleet.sortedDescending()
 
-        for (attempt in 1..MAX_ATTEMPT_COUNT) {
-            val fleetList: List<ShipPlacement>? = attempt(sizeList)
+        repeat(MAX_ATTEMPT_COUNT) {
+            val fleetList: List<ShipPlacement>? = attemptList(sizeList)
 
             if (fleetList != null) return fleetList
         }
@@ -109,7 +109,7 @@ internal class WeightedDrawing(
     }
 
     /** All ships of [sizeList] in order, or `null` when a ship has no valid placement left. */
-    private fun attempt(sizeList: List<Int>): List<ShipPlacement>? {
+    private fun attemptList(sizeList: List<Int>): List<ShipPlacement>? {
         var accepted: List<ShipPlacement> = emptyList()
 
         for (size in sizeList) {

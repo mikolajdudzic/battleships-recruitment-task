@@ -69,7 +69,7 @@ internal class PlacementPlanner(private val board: BotBoard, private val random:
     private fun replan(ownFleet: List<ShipPlacement>, remainingShipSizes: List<Int>): ShipPlacement {
         val sizeList: List<Int> = remainingShipSizes.sortedDescending()
         val workspace = Workspace(sizeList, ownFleet)
-        val newList: List<ShipPlacement>? = search(workspace, sizeList)
+        val newList: List<ShipPlacement>? = searchList(workspace, sizeList)
 
         hasPlanned = true
         plan = if (newList == null) emptyList() else ownFleet + newList
@@ -77,7 +77,7 @@ internal class PlacementPlanner(private val board: BotBoard, private val random:
     }
 
     /** Ships for [sizeList] (largest first): randomised the first time, deterministic after. */
-    private fun search(workspace: Workspace, sizeList: List<Int>): List<ShipPlacement>? {
+    private fun searchList(workspace: Workspace, sizeList: List<Int>): List<ShipPlacement>? {
         val randomList: List<ShipPlacement>? = if (hasPlanned) {
             null
         } else {
@@ -163,10 +163,10 @@ internal class PlacementPlanner(private val board: BotBoard, private val random:
             }
             val orderedList: List<Candidate> = if (randomised) freeList.shuffled(random) else freeList
 
-            return orderedList.firstNotNullOfOrNull { tryCandidate(sizeList, it) }
+            return orderedList.firstNotNullOfOrNull { tryCandidateList(sizeList, it) }
         }
 
-        private fun tryCandidate(sizeList: List<Int>, candidate: Candidate): List<ShipPlacement>? {
+        private fun tryCandidateList(sizeList: List<Int>, candidate: Candidate): List<ShipPlacement>? {
             if (nodeCount >= nodeLimit) return null
 
             nodeCount++

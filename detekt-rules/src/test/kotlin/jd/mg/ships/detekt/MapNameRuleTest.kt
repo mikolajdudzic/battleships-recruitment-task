@@ -7,9 +7,9 @@ import kotlin.test.assertEquals
 class MapNameRuleTest {
     private val rule = MapNameRule()
 
-    private fun lintNames(code: String): List<String> = rule.lint(code.trimIndent()).reportedNames()
+    private fun lintNameList(code: String): List<String> = rule.lint(code.trimIndent()).reportedNameList()
 
-    private fun lintLines(code: String): List<Int> =
+    private fun lintLineList(code: String): List<Int> =
         rule.lint(code.trimIndent()).map { it.location.source.line }.sorted()
 
     @Test
@@ -22,7 +22,7 @@ class MapNameRuleTest {
             }
             val c: Map<Int, String> = emptyMap()
             """
-        assertEquals(listOf("a", "b", "c"), lintNames(code))
+        assertEquals(listOf("a", "b", "c"), lintNameList(code))
     }
 
     @Test
@@ -32,17 +32,17 @@ class MapNameRuleTest {
             fun place(a: Map<Int, String>, b: MutableMap<Int, String>) {}
             class Game(val c: Map<Int, String>)
             """
-        assertEquals(listOf("a", "b", "c"), lintNames(code))
+        assertEquals(listOf("a", "b", "c"), lintNameList(code))
     }
 
     @Test
     fun `local variable with a wrong name is reported`() {
-        assertEquals(listOf("fleet"), lintNames("""fun f() { val fleet: Map<Int, String> = emptyMap() }"""))
+        assertEquals(listOf("fleet"), lintNameList("""fun f() { val fleet: Map<Int, String> = emptyMap() }"""))
     }
 
     @Test
     fun `nullable Map with a wrong name is reported`() {
-        assertEquals(listOf("fleet"), lintNames("""fun f() { val fleet: Map<Int, String>? = null }"""))
+        assertEquals(listOf("fleet"), lintNameList("""fun f() { val fleet: Map<Int, String>? = null }"""))
     }
 
     @Test
@@ -53,12 +53,12 @@ class MapNameRuleTest {
                 val otherMap: Map<Int, String>? = null
             }
             """
-        assertEquals(emptyList(), lintNames(code))
+        assertEquals(emptyList(), lintNameList(code))
     }
 
     @Test
     fun `qualified kotlin collections Map is reported`() {
-        assertEquals(listOf("fleet"), lintNames("""fun f(fleet: kotlin.collections.Map<Int, String>) {}"""))
+        assertEquals(listOf("fleet"), lintNameList("""fun f(fleet: kotlin.collections.Map<Int, String>) {}"""))
     }
 
     @Test
@@ -74,7 +74,7 @@ class MapNameRuleTest {
                 }
             }
             """
-        assertEquals(emptyList(), lintNames(code))
+        assertEquals(emptyList(), lintNameList(code))
     }
 
     @Test
@@ -83,7 +83,7 @@ class MapNameRuleTest {
             """
             fun f(map: Map<Int, Int>, fleetmap: Map<Int, Int>) {}
             """
-        assertEquals(listOf("fleetmap", "map"), lintNames(code))
+        assertEquals(listOf("fleetmap", "map"), lintNameList(code))
     }
 
     @Test
@@ -97,7 +97,7 @@ class MapNameRuleTest {
                 "buildMap<Int, Int> { put(1, 2) }",
             )
         for (initializer in initializerList) {
-            assertEquals(listOf("fleet"), lintNames("fun f() { val fleet = $initializer }"), initializer)
+            assertEquals(listOf("fleet"), lintNameList("fun f() { val fleet = $initializer }"), initializer)
         }
     }
 
@@ -113,13 +113,13 @@ class MapNameRuleTest {
             )
         for (initializer in initializerList) {
             val code = "fun f(list: List<Int>) { val shotCount = $initializer }"
-            assertEquals(listOf("shotCount"), lintNames(code), initializer)
+            assertEquals(listOf("shotCount"), lintNameList(code), initializer)
         }
     }
 
     @Test
     fun `member property with an omitted type and a map factory is reported`() {
-        assertEquals(listOf("fleet"), lintNames("""class Game { val fleet = mapOf(1 to 2) }"""))
+        assertEquals(listOf("fleet"), lintNameList("""class Game { val fleet = mapOf(1 to 2) }"""))
     }
 
     @Test
@@ -131,7 +131,7 @@ class MapNameRuleTest {
                 val shotCountMap = list.groupBy { it }
             }
             """
-        assertEquals(emptyList(), lintNames(code))
+        assertEquals(emptyList(), lintNameList(code))
     }
 
     @Test
@@ -145,7 +145,7 @@ class MapNameRuleTest {
                 val total = shots.sum()
             }
             """
-        assertEquals(emptyList(), lintNames(code))
+        assertEquals(emptyList(), lintNameList(code))
     }
 
     @Test
@@ -160,7 +160,7 @@ class MapNameRuleTest {
             }
             fun f(count: Int, hashed: HashMap<Int, Int>) {}
             """
-        assertEquals(emptyList(), lintNames(code))
+        assertEquals(emptyList(), lintNameList(code))
     }
 
     @Test
@@ -171,12 +171,17 @@ class MapNameRuleTest {
             val entry: Map.Entry<Int, Int>? = null
             fun f(shots: Set<Map<Int, Int>>, pair: Map.Entry<Int, Int>) {}
             """
-        assertEquals(emptyList(), lintNames(code))
+        assertEquals(emptyList(), lintNameList(code))
     }
 
     @Test
     fun `function-typed parameter is not reported`() {
-        assertEquals(emptyList(), lintNames("""fun f(callback: (Map<Int, Int>) -> Unit) {}"""))
+        assertEquals(emptyList(), lintNameList("""fun f(callback: (Map<Int, Int>) -> Unit) {}"""))
+    }
+
+    @Test
+    fun `named parameter of a function type is not reported`() {
+        assertEquals(emptyList(), lintNameList("""val handler: (fleet: Map<Int, Int>) -> Unit = {}"""))
     }
 
     @Test
@@ -187,7 +192,7 @@ class MapNameRuleTest {
                 list.forEach { fleet -> println(fleet) }
             }
             """
-        assertEquals(emptyList(), lintNames(code))
+        assertEquals(emptyList(), lintNameList(code))
     }
 
     @Test
@@ -198,7 +203,7 @@ class MapNameRuleTest {
                 override fun accept(t: Map<Int, Int>) {}
             }
             """
-        assertEquals(emptyList(), lintNames(code))
+        assertEquals(emptyList(), lintNameList(code))
     }
 
     @Test
@@ -210,7 +215,7 @@ class MapNameRuleTest {
                 fun other(fleet: Map<Int, Int>) {}
             }
             """
-        assertEquals(listOf("fleet"), lintNames(code))
+        assertEquals(listOf("fleet"), lintNameList(code))
     }
 
     @Test
@@ -225,7 +230,7 @@ class MapNameRuleTest {
             }
             """
         // only the interface declaration (line 2) is reported, the override (line 5) is exempt
-        assertEquals(listOf(2), lintLines(code))
+        assertEquals(listOf(2), lintLineList(code))
     }
 
     @Test
@@ -238,7 +243,7 @@ class MapNameRuleTest {
             class Impl(override val fleet: Map<Int, Int>) : Foo
             """
         // only the interface declaration (line 2) is reported, the override (line 4) is exempt
-        assertEquals(listOf(2), lintLines(code))
+        assertEquals(listOf(2), lintLineList(code))
     }
 
     @Test
@@ -253,7 +258,7 @@ class MapNameRuleTest {
             }
             """
         // only the interface declaration (line 2) is reported, the override (line 5) is exempt
-        assertEquals(listOf(2), lintLines(code))
+        assertEquals(listOf(2), lintLineList(code))
     }
 
     @Test
@@ -263,12 +268,12 @@ class MapNameRuleTest {
             val x = mapOf(1 to 2)
             var y = mutableMapOf(1 to 2)
             """
-        assertEquals(listOf("x", "y"), lintNames(code))
+        assertEquals(listOf("x", "y"), lintNameList(code))
     }
 
     @Test
     fun `plain constructor parameter with a wrong name is reported`() {
-        assertEquals(listOf("fleet"), lintNames("""class Game(fleet: Map<Int, Int>)"""))
+        assertEquals(listOf("fleet"), lintNameList("""class Game(fleet: Map<Int, Int>)"""))
     }
 
     @Test
@@ -283,6 +288,6 @@ class MapNameRuleTest {
                 }
             }
             """
-        assertEquals(listOf("board", "fleet", "registry", "shotCount"), lintNames(code))
+        assertEquals(listOf("board", "fleet", "registry", "shotCount"), lintNameList(code))
     }
 }

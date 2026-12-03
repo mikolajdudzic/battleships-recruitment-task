@@ -40,7 +40,7 @@ class GameLogValidatorShotTest {
 
     @Test
     fun `player 2 shooting the same position twice is invalid at the second shot`() {
-        val text = logOf(replaceEvent(BASE_EVENT_LIST, 8, "enemy-shot: pos=(2,0) result=miss"))
+        val text = logOf(replaceEventList(BASE_EVENT_LIST, 8, "enemy-shot: pos=(2,0) result=miss"))
 
         assertOnlyProblem(TWO_SHIPS, text, INVALID_SHOT, 8)
     }
@@ -62,8 +62,8 @@ class GameLogValidatorShotTest {
     @Test
     fun `player 2 shooting first and then player 1 twice is not alternating at the third shot`() {
         // Shot lines 3 to 9 become E S S E S E S: only line 5 follows a shot of the same player.
-        val firstTwoSwapped = replaceEvent(BASE_EVENT_LIST, 3, BASE_EVENT_LIST[3])
-        val text = logOf(replaceEvent(firstTwoSwapped, 4, BASE_EVENT_LIST[2]))
+        val firstTwoSwapped = replaceEventList(BASE_EVENT_LIST, 3, BASE_EVENT_LIST[3])
+        val text = logOf(replaceEventList(firstTwoSwapped, 4, BASE_EVENT_LIST[2]))
 
         assertOnlyProblem(TWO_SHIPS, text, NOT_ALTERNATING, 5)
     }

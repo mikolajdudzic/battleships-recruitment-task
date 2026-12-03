@@ -15,14 +15,14 @@ import kotlin.test.assertEquals
 class GameLogValidatorOrderTest {
     @Test
     fun `a line that breaks the grammar is the only problem and carries its line number`() {
-        val eventList = replaceEvent(BASE_EVENT_LIST, 5, "shot: pos=(4,0) result=sunk")
+        val eventList = replaceEventList(BASE_EVENT_LIST, 5, "shot: pos=(4,0) result=sunk")
 
         assertOnlyProblem(TWO_SHIPS, logOf(eventList), SYNTAX, 5)
     }
 
     @Test
     fun `a syntax error hides every other defect of the text`() {
-        val eventList = replaceEvent(removeEvent(BASE_EVENT_LIST, 10), 3, "shot: pos=(3,0) result=maybe")
+        val eventList = replaceEventList(removeEventList(BASE_EVENT_LIST, 10), 3, "shot: pos=(3,0) result=maybe")
 
         assertOnlyProblem(TWO_SHIPS, logOf(eventList), SYNTAX, 3)
     }
@@ -34,22 +34,22 @@ class GameLogValidatorOrderTest {
 
     @Test
     fun `a shot before the place-ship lines puts the first place-ship line out of order`() {
-        val eventList = insertEvent(removeEvent(BASE_EVENT_LIST, 3), 1, "shot: pos=(3,0) result=hit")
+        val eventList = insertEventList(removeEventList(BASE_EVENT_LIST, 3), 1, "shot: pos=(3,0) result=hit")
 
         assertHasProblem(TWO_SHIPS, logOf(eventList), ORDER, 2)
     }
 
     @Test
     fun `a place-ship after a shot is out of order`() {
-        val shotFirst = replaceEvent(BASE_EVENT_LIST, 2, "shot: pos=(3,0) result=hit")
-        val eventList = replaceEvent(shotFirst, 3, "place-ship: size=2 pos=(0,2) dir=horizontal")
+        val shotFirst = replaceEventList(BASE_EVENT_LIST, 2, "shot: pos=(3,0) result=hit")
+        val eventList = replaceEventList(shotFirst, 3, "place-ship: size=2 pos=(0,2) dir=horizontal")
 
         assertHasProblem(TWO_SHIPS, logOf(eventList), ORDER, 3)
     }
 
     @Test
     fun `a second game-over is out of order`() {
-        val eventList = insertEvent(BASE_EVENT_LIST, 11, "game-over: result=win total-shots=4 enemy-total-shots=3")
+        val eventList = insertEventList(BASE_EVENT_LIST, 11, "game-over: result=win total-shots=4 enemy-total-shots=3")
 
         assertHasProblem(TWO_SHIPS, logOf(eventList), ORDER, 11)
     }
@@ -63,15 +63,15 @@ class GameLogValidatorOrderTest {
 
     @Test
     fun `an enemy-ship before game-over is out of order`() {
-        val gameOverLast = removeEvent(BASE_EVENT_LIST, 10)
-        val eventList = insertEvent(gameOverLast, 11, BASE_EVENT_LIST[9])
+        val gameOverLast = removeEventList(BASE_EVENT_LIST, 10)
+        val eventList = insertEventList(gameOverLast, 11, BASE_EVENT_LIST[9])
 
         assertHasProblem(TWO_SHIPS, logOf(eventList), ORDER, 10)
     }
 
     @Test
     fun `a shot after game-over is out of order`() {
-        val eventList = insertEvent(BASE_EVENT_LIST, 11, "enemy-shot: pos=(3,1) result=miss")
+        val eventList = insertEventList(BASE_EVENT_LIST, 11, "enemy-shot: pos=(3,1) result=miss")
 
         assertHasProblem(TWO_SHIPS, logOf(eventList), ORDER, 11)
     }

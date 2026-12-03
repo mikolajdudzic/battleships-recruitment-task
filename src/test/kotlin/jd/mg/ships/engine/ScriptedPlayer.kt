@@ -142,12 +142,12 @@ internal fun p2Script(
     results: List<ReportAnswer> = emptyList(),
 ) = Script(placements, shots, results)
 
-internal fun winningShotListOf(player: PlayerId): List<Position> =
+internal fun winningShotList(player: PlayerId): List<Position> =
     if (player == PLAYER_1) P1_WINNING_SHOTS else P2_WINNING_SHOTS
 
 internal fun scriptOf(
     player: PlayerId,
-    shots: List<ShotAnswer> = chosenShotList(winningShotListOf(player)),
+    shots: List<ShotAnswer> = chosenShotList(winningShotList(player)),
     results: List<ReportAnswer> = emptyList(),
 ) = if (player == PLAYER_1) p1Script(shots = shots, results = results) else p2Script(shots = shots, results = results)
 
@@ -194,7 +194,7 @@ internal class TestGame(
     /** The player of the first `chooseShot` call. */
     fun firstShooter(): PlayerId = callLog.filterIsInstance<Call.ChooseShot>().first().player
 
-    fun callListOf(player: PlayerId): List<Call> = callLog.filter { callPlayer(it) == player }
+    fun callList(player: PlayerId): List<Call> = callLog.filter { callPlayer(it) == player }
 
     private fun record(event: GameEvent) {
         events += event

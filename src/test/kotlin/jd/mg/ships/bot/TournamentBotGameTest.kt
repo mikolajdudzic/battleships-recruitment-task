@@ -78,7 +78,7 @@ class TournamentBotGameTest {
                 val played: Played = play(config, seed)
 
                 assertEquals(EndReason.FLEET_SUNK, played.result.endReason, "seed $seed, $config")
-                assertEquals(emptyList(), GameLogValidator(config).validate(played.log), "seed $seed, $config")
+                assertEquals(emptyList(), GameLogValidator(config).problemList(played.log), "seed $seed, $config")
             }
         }
     }

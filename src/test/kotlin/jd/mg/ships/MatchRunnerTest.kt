@@ -85,7 +85,7 @@ class MatchRunnerTest {
             val text: String = Files.readString(seedDirectory.resolve(expectedName))
 
             assertEquals(MatchRunner.EXIT_OK, exitCode, "seed $seed")
-            assertEquals(emptyList(), GameLogValidator(config).validate(text), "seed $seed")
+            assertEquals(emptyList(), GameLogValidator(config).problemList(text), "seed $seed")
             assertEquals(config.fleet.size, text.lines().count { " place-ship: " in it }, "seed $seed: ships placed")
             assertTrue(" shot: " in text, "seed $seed: player 1 shot")
         }
@@ -159,10 +159,11 @@ class MatchRunnerTest {
     @Test
     fun `a player 1 that fails every move loses, the exit code is still 0 and the log is valid`() {
         val exitCode: Int = runner(player1 = ThrowingBot()).run()
+        val text: String = Files.readString(directory.resolve(expectedName))
 
         assertEquals(MatchRunner.EXIT_OK, exitCode)
-        assertTrue("result=loss" in Files.readString(directory.resolve(expectedName)))
-        assertEquals(emptyList(), GameLogValidator(config).validate(Files.readString(directory.resolve(expectedName))))
+        assertTrue("result=loss" in text)
+        assertEquals(emptyList(), GameLogValidator(config).problemList(text))
     }
 
     @Test
@@ -172,7 +173,7 @@ class MatchRunnerTest {
 
         assertEquals(MatchRunner.EXIT_OK, exitCode)
         assertTrue("result=win" in text, text)
-        assertEquals(emptyList(), GameLogValidator(config).validate(text))
+        assertEquals(emptyList(), GameLogValidator(config).problemList(text))
     }
 
     @Test

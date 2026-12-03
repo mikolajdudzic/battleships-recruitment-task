@@ -11,6 +11,7 @@ repositories {
 
 dependencies {
     testImplementation(kotlin("test"))
+    detektPlugins(project(":detekt-rules"))
 }
 
 kotlin {

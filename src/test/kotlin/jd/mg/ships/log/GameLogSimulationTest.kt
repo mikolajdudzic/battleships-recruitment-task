@@ -42,7 +42,7 @@ class GameLogSimulationTest {
             for (seed in seedRange) {
                 val played: Played = play(config, seed, mistakeChance = 0.0)
 
-                assertEquals(emptyList(), GameLogValidator(config).validate(played.log), "seed $seed of $config")
+                assertEquals(emptyList(), GameLogValidator(config).problemList(played.log), "seed $seed of $config")
             }
         }
     }
@@ -53,7 +53,7 @@ class GameLogSimulationTest {
             for (seed in seedRange) {
                 val played: Played = play(config, seed, mistakeChance = FORFEIT_MISTAKE_CHANCE)
 
-                assertEquals(emptyList(), GameLogValidator(config).validate(played.log), "seed $seed of $config")
+                assertEquals(emptyList(), GameLogValidator(config).problemList(played.log), "seed $seed of $config")
             }
         }
     }
@@ -66,7 +66,7 @@ class GameLogSimulationTest {
         } else {
             played.log.replace("result=loss", "result=win")
         }
-        val kindList: List<ProblemKind> = GameLogValidator(RulesConfig.DEFAULT).validate(flipped).map { it.kind }
+        val kindList: List<ProblemKind> = GameLogValidator(RulesConfig.DEFAULT).problemList(flipped).map { it.kind }
 
         assertEquals(EndReason.FLEET_SUNK, played.result.endReason)
         assertEquals(listOf(ProblemKind.RESULT_MISMATCH), kindList)

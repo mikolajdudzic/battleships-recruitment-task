@@ -17,7 +17,7 @@ class GameLogParserTextTest {
             """,
         )
 
-        val entryList = GameLogParser.parse(text)
+        val entryList = GameLogParser.parseEntryList(text)
 
         assertEquals(listOf(1, 2, 3), entryList.map { it.lineNumber })
         assertEquals(
@@ -35,7 +35,7 @@ class GameLogParserTextTest {
             """,
         )
 
-        val timeList = GameLogParser.parse(text).map { it.time }
+        val timeList = GameLogParser.parseEntryList(text).map { it.time }
 
         assertEquals(listOf(LocalTime.MIN, LocalTime.of(23, 59, 59, 999_000_000)), timeList)
     }
@@ -44,19 +44,19 @@ class GameLogParserTextTest {
     fun `numbers of several digits are read as one number`() {
         val text = lf("12:00:00.000 game-over: result=loss total-shots=100 enemy-total-shots=2147483647")
 
-        val entry = GameLogParser.parse(text).single()
+        val entry = GameLogParser.parseEntryList(text).single()
 
         assertEquals(GameOverEntry(1, LocalTime.NOON, PLAYER_2, 100, Int.MAX_VALUE), entry)
     }
 
     @Test
     fun `the sample log parses to 117 entries`() {
-        assertEquals(117, GameLogParser.parse(sampleLog()).size)
+        assertEquals(117, GameLogParser.parseEntryList(sampleLog()).size)
     }
 
     @Test
     fun `the sample log has ten ships per side, 48 shots per side and one game-over on line 107`() {
-        val entryList = GameLogParser.parse(sampleLog())
+        val entryList = GameLogParser.parseEntryList(sampleLog())
 
         assertEquals(10, entryList.filterIsInstance<PlaceShipEntry>().size)
         assertEquals(96, entryList.filterIsInstance<ShotEntry>().size)

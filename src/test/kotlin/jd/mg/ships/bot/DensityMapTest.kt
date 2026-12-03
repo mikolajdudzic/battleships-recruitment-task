@@ -33,10 +33,10 @@ class DensityMapTest {
     @Test
     fun `vertical placements count as well, on a board that is not a single row`() {
         val board = BotBoard(width = 3, height = 2)
-        val expected: Map<Position, Int> = rowMap(2, 3, 2, y = 0) + rowMap(2, 3, 2, y = 1)
+        val expectedMap: Map<Position, Int> = rowMap(2, 3, 2, y = 0) + rowMap(2, 3, 2, y = 1)
 
         // size 2: horizontal 1, 2, 1 in each row; vertical 1 in each column.
-        assertEquals(expected, densityMap(ShotKnowledge(board, listOf(2))))
+        assertEquals(expectedMap, densityMap(ShotKnowledge(board, listOf(2))))
     }
 
     @Test
@@ -122,11 +122,11 @@ class DensityMapTest {
         val knowledge: ShotKnowledge = ShotKnowledge(board, listOf(3))
             .after(Shot(Position(6, 5), ShotResult.HIT))
             .after(Shot(Position(7, 5), ShotResult.HIT))
-        val map: Map<Position, Int> = densityMap(knowledge)
+        val cellMap: Map<Position, Int> = densityMap(knowledge)
         val besideSet: Set<Position> = setOf(Position(6, 4), Position(7, 4), Position(6, 6), Position(7, 6))
 
-        assertTrue(besideSet.none { it in map })
-        assertTrue(listOf(Position(5, 5), Position(6, 5), Position(7, 5), Position(8, 5)).all { it in map })
+        assertTrue(besideSet.none { it in cellMap })
+        assertTrue(listOf(Position(5, 5), Position(6, 5), Position(7, 5), Position(8, 5)).all { it in cellMap })
     }
 
     @Test
@@ -136,14 +136,14 @@ class DensityMapTest {
             .after(Shot(Position(3, 3), ShotResult.HIT))
             .after(Shot(Position(4, 4), ShotResult.HIT))
         val density = DensityMap()
-        val map: Map<Position, Int> = density.countMap(knowledge)
+        val cellMap: Map<Position, Int> = density.countMap(knowledge)
 
         assertTrue(density.isPossible(horizontal(2, 2, 3), knowledge))
         assertTrue(density.isPossible(horizontal(2, 4, 4), knowledge))
         assertFalse(density.isPossible(horizontal(2, 3, 3), knowledge))
         assertFalse(density.isPossible(ShipPlacement(2, Position(3, 3), Direction.VERTICAL), knowledge))
-        assertTrue(Position(4, 3) !in map)
-        assertTrue(Position(3, 4) !in map)
+        assertTrue(Position(4, 3) !in cellMap)
+        assertTrue(Position(3, 4) !in cellMap)
     }
 
     @Test
@@ -255,9 +255,9 @@ class DensityMapTest {
     fun `target density of a hit in a corner extends along both axes`() {
         val board = BotBoard(width = 4, height = 3)
         val knowledge: ShotKnowledge = ShotKnowledge(board, listOf(2)).after(Shot(Position(0, 0), ShotResult.HIT))
-        val expected: Map<Position, Int> = mapOf(Position(0, 0) to 2, Position(1, 0) to 1, Position(0, 1) to 1)
+        val expectedMap: Map<Position, Int> = mapOf(Position(0, 0) to 2, Position(1, 0) to 1, Position(0, 1) to 1)
 
-        assertEquals(expected, targetMap(knowledge))
+        assertEquals(expectedMap, targetMap(knowledge))
     }
 
     @Test
@@ -291,10 +291,10 @@ class DensityMapTest {
             .after(Shot(Position(2, 1), ShotResult.HIT))
             .after(Shot(Position(3, 1), ShotResult.HIT))
             .after(Shot(Position(0, 3), ShotResult.MISS))
-        val hunt: Map<Position, Int> = densityMap(knowledge)
-        val target: Map<Position, Int> = targetMap(knowledge)
+        val huntMap: Map<Position, Int> = densityMap(knowledge)
+        val targetCountMap: Map<Position, Int> = targetMap(knowledge)
 
-        assertTrue(target.isNotEmpty())
-        assertTrue(target.all { (cell, count) -> count <= (hunt[cell] ?: 0) })
+        assertTrue(targetCountMap.isNotEmpty())
+        assertTrue(targetCountMap.all { (cell, count) -> count <= (huntMap[cell] ?: 0) })
     }
 }

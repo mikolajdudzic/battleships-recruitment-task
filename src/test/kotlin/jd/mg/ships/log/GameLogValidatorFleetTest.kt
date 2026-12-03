@@ -20,27 +20,27 @@ class GameLogValidatorFleetTest {
 
     @Test
     fun `shots with an incomplete fleet of player 1 are a fleet mismatch`() {
-        assertFleetMismatch(logOf(removeEvent(BASE_EVENT_LIST, 2)))
+        assertFleetMismatch(logOf(removeEventList(BASE_EVENT_LIST, 2)))
     }
 
     @Test
     fun `a third ship of size 2 in a fleet of two is a fleet mismatch`() {
-        assertFleetMismatch(logOf(insertEvent(BASE_EVENT_LIST, 3, "place-ship: size=2 pos=(3,1) dir=horizontal")))
+        assertFleetMismatch(logOf(insertEventList(BASE_EVENT_LIST, 3, "place-ship: size=2 pos=(3,1) dir=horizontal")))
     }
 
     @Test
     fun `an enemy fleet of other sizes than the configured one is a fleet mismatch`() {
-        assertFleetMismatch(logOf(replaceEvent(BASE_EVENT_LIST, 12, "enemy-ship: size=3 pos=(2,2) dir=horizontal")))
+        assertFleetMismatch(logOf(replaceEventList(BASE_EVENT_LIST, 12, "enemy-ship: size=3 pos=(2,2) dir=horizontal")))
     }
 
     @Test
     fun `shots with an incomplete enemy fleet are a fleet mismatch`() {
-        assertFleetMismatch(logOf(removeEvent(BASE_EVENT_LIST, 12)))
+        assertFleetMismatch(logOf(removeEventList(BASE_EVENT_LIST, 12)))
     }
 
     @Test
     fun `a full game with one enemy-ship line dropped is only a fleet mismatch of the whole file`() {
-        assertOnlyProblem(TWO_SHIPS, logOf(removeEvent(BASE_EVENT_LIST, 11)), FLEET_MISMATCH, null)
+        assertOnlyProblem(TWO_SHIPS, logOf(removeEventList(BASE_EVENT_LIST, 11)), FLEET_MISMATCH, null)
     }
 
     @Test

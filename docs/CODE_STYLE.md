@@ -26,6 +26,7 @@ convention.
   - **Exempt:** an `override` function or property (also an `override val` constructor parameter), and the
     parameters of an `override` function, because the supertype fixes their names.
   - The suffix is case sensitive: `cellslist` and `fleetmap` are reported.
+  - The module `detekt-rules` is checked by its own rules, tests included.
 - A local `val` whose type is not obvious from the right-hand side is written with its type
   (`val fleet: FleetPlacement = fleetMap.getValue(id)`), so a reader sees it without the IDE.
 

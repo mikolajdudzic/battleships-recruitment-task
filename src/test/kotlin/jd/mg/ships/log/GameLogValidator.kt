@@ -9,9 +9,9 @@ internal class GameLogValidator(private val config: RulesConfig) {
      * Returns the problems found, in file order; an empty list means the log is valid.
      * A syntax error is the only problem returned for its text.
      */
-    fun validate(text: String): List<LogProblem> {
+    fun problemList(text: String): List<LogProblem> {
         val problemList: List<LogProblem> = try {
-            entryProblemList(GameLogParser.parse(text))
+            entryProblemList(GameLogParser.parseEntryList(text))
         } catch (e: LogSyntaxException) {
             listOf(LogProblem(e.lineNumber.takeIf { it > 0 }, ProblemKind.SYNTAX, e.message.orEmpty()))
         }

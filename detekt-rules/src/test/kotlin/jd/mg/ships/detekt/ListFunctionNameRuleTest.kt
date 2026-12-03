@@ -7,31 +7,31 @@ import kotlin.test.assertEquals
 class ListFunctionNameRuleTest {
     private val rule = ListFunctionNameRule()
 
-    private fun lintNames(code: String): List<String> = rule.lint(code.trimIndent()).reportedNames()
+    private fun lintNameList(code: String): List<String> = rule.lint(code.trimIndent()).reportedNameList()
 
     @Test
     fun `block body with a wrong name is reported`() {
-        assertEquals(listOf("cells"), lintNames("""fun cells(): List<Int> { return emptyList() }"""))
+        assertEquals(listOf("cells"), lintNameList("""fun cells(): List<Int> { return emptyList() }"""))
     }
 
     @Test
     fun `expression body with a wrong name is reported`() {
-        assertEquals(listOf("cells"), lintNames("""fun cells(): List<Int> = emptyList()"""))
+        assertEquals(listOf("cells"), lintNameList("""fun cells(): List<Int> = emptyList()"""))
     }
 
     @Test
     fun `MutableList with a wrong name is reported`() {
-        assertEquals(listOf("cells"), lintNames("""fun cells(): MutableList<Int> = mutableListOf()"""))
+        assertEquals(listOf("cells"), lintNameList("""fun cells(): MutableList<Int> = mutableListOf()"""))
     }
 
     @Test
     fun `nullable List with a wrong name is reported`() {
-        assertEquals(listOf("cells"), lintNames("""fun cells(): List<Int>? = null"""))
+        assertEquals(listOf("cells"), lintNameList("""fun cells(): List<Int>? = null"""))
     }
 
     @Test
     fun `qualified kotlin collections List is reported`() {
-        assertEquals(listOf("cells"), lintNames("""fun cells(): kotlin.collections.List<Int> = emptyList()"""))
+        assertEquals(listOf("cells"), lintNameList("""fun cells(): kotlin.collections.List<Int> = emptyList()"""))
     }
 
     @Test
@@ -48,7 +48,7 @@ class ListFunctionNameRuleTest {
             fun <T> generics(): List<T> = emptyList()
             """
         val expected = listOf("bodyless", "extensions", "generics", "locals", "members")
-        assertEquals(expected, lintNames(code))
+        assertEquals(expected, lintNameList(code))
     }
 
     @Test
@@ -61,12 +61,12 @@ class ListFunctionNameRuleTest {
             fun String.charList(): List<Char> = toList()
             class Board { fun cellList(): List<Int> = emptyList() }
             """
-        assertEquals(emptyList(), lintNames(code))
+        assertEquals(emptyList(), lintNameList(code))
     }
 
     @Test
     fun `suffix is case sensitive`() {
-        assertEquals(listOf("cellslist"), lintNames("""fun cellslist(): List<Int> = emptyList()"""))
+        assertEquals(listOf("cellslist"), lintNameList("""fun cellslist(): List<Int> = emptyList()"""))
     }
 
     @Test
@@ -77,7 +77,7 @@ class ListFunctionNameRuleTest {
                 override fun get(): List<Int> = emptyList()
             }
             """
-        assertEquals(emptyList(), lintNames(code))
+        assertEquals(emptyList(), lintNameList(code))
     }
 
     @Test
@@ -89,13 +89,13 @@ class ListFunctionNameRuleTest {
                 fun cells(): List<Int> = emptyList()
             }
             """
-        assertEquals(listOf("cells"), lintNames(code))
+        assertEquals(listOf("cells"), lintNameList(code))
     }
 
     @Test
     fun `function with no declared return type is not checked`() {
         // PSI limit, see CODE_STYLE
-        assertEquals(emptyList(), lintNames("""fun cells() = listOf(1, 2)"""))
+        assertEquals(emptyList(), lintNameList("""fun cells() = listOf(1, 2)"""))
     }
 
     @Test
@@ -112,7 +112,7 @@ class ListFunctionNameRuleTest {
             fun g(): ArrayList<Int> = ArrayList()
             fun h(cells: List<Int>): Int = cells.sum()
             """
-        assertEquals(emptyList(), lintNames(code))
+        assertEquals(emptyList(), lintNameList(code))
     }
 
     @Test
@@ -122,7 +122,7 @@ class ListFunctionNameRuleTest {
             fun a(): Set<List<Int>> = emptySet()
             fun b(): Map<Int, List<Int>> = emptyMap()
             """
-        assertEquals(emptyList(), lintNames(code))
+        assertEquals(emptyList(), lintNameList(code))
     }
 
     @Test
@@ -137,6 +137,6 @@ class ListFunctionNameRuleTest {
                 fun fine(): Int = 1
             }
             """
-        assertEquals(listOf("cells", "marks", "neighbours"), lintNames(code))
+        assertEquals(listOf("cells", "marks", "neighbours"), lintNameList(code))
     }
 }

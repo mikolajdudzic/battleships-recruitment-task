@@ -40,10 +40,10 @@ class RandomBot(config: RulesConfig = RulesConfig.DEFAULT, private val random: R
 
         val candidateList: List<ShipPlacement> = validPlacementList(accepted, sizeList.first())
 
-        return if (candidateList.isEmpty()) null else planListAfter(accepted, sizeList, candidateList.random(random))
+        return if (candidateList.isEmpty()) null else planAfterList(accepted, sizeList, candidateList.random(random))
     }
 
-    private fun planListAfter(
+    private fun planAfterList(
         accepted: List<ShipPlacement>,
         sizeList: List<Int>,
         placement: ShipPlacement,

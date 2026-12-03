@@ -38,9 +38,9 @@ class GameLogGoldenTest {
     private fun ship(x: Int, y: Int, size: Int = 2, vertical: Boolean = false) =
         ShipPlacement(size, Position(x, y), if (vertical) VERTICAL else HORIZONTAL)
 
-    private fun placements(vararg answer: ShipAnswer): List<ShipAnswer> = answer.toList()
+    private fun placementList(vararg answer: ShipAnswer): List<ShipAnswer> = answer.toList()
 
-    private fun shots(vararg answer: ShotAnswer): List<ShotAnswer> = answer.toList()
+    private fun shotList(vararg answer: ShotAnswer): List<ShotAnswer> = answer.toList()
 
     private fun shot(x: Int, y: Int) = ShotChosen(Position(x, y))
 
@@ -75,17 +75,17 @@ class GameLogGoldenTest {
 
     @Test
     fun `forfeit during placement of player 1 lists the accepted ship and has no enemy-ship and no shots`() {
-        val player1 = script(placements(ShipChosen(ship(0, 0)), Failed, ShipChosen(ship(4, 0)), Failed))
+        val player1 = script(placementList(ShipChosen(ship(0, 0)), Failed, ShipChosen(ship(4, 0)), Failed))
 
-        val log = playedLog(twoShips, PLAYER_1, player1, script(placements()))
+        val log = playedLog(twoShips, PLAYER_1, player1, script(placementList()))
 
         assertEquals(goldenLog("forfeit-placement-player1.log"), log)
     }
 
     @Test
     fun `forfeit during placement of player 2 lists both ships of player 1 and the one accepted ship of player 2`() {
-        val player1 = script(placements(ShipChosen(ship(0, 0)), ShipChosen(ship(0, 2))))
-        val player2 = script(placements(ShipChosen(ship(3, 0)), TimedOut))
+        val player1 = script(placementList(ShipChosen(ship(0, 0)), ShipChosen(ship(0, 2))))
+        val player2 = script(placementList(ShipChosen(ship(3, 0)), TimedOut))
 
         val log = playedLog(twoShips, PLAYER_1, player1, player2)
 
@@ -94,8 +94,8 @@ class GameLogGoldenTest {
 
     @Test
     fun `forfeit during placement does not depend on who would have shot first`() {
-        val player1 = script(placements(ShipChosen(ship(0, 0)), ShipChosen(ship(0, 2))))
-        val player2 = script(placements(ShipChosen(ship(3, 0)), TimedOut))
+        val player1 = script(placementList(ShipChosen(ship(0, 0)), ShipChosen(ship(0, 2))))
+        val player2 = script(placementList(ShipChosen(ship(3, 0)), TimedOut))
 
         val log = playedLog(twoShips, PLAYER_2, player1, player2)
 
@@ -106,8 +106,8 @@ class GameLogGoldenTest {
 
     @Test
     fun `forfeit by timeout during shooting logs only the valid shots`() {
-        val player1 = script(placements(ShipChosen(ship(0, 0))), shots(shot(0, 0), shot(3, 2)))
-        val player2 = script(placements(ShipChosen(ship(3, 2))), shots(shot(1, 0), TimedOut))
+        val player1 = script(placementList(ShipChosen(ship(0, 0))), shotList(shot(0, 0), shot(3, 2)))
+        val player2 = script(placementList(ShipChosen(ship(3, 2))), shotList(shot(1, 0), TimedOut))
 
         val log = playedLog(tiny, PLAYER_1, player1, player2)
 
@@ -117,10 +117,10 @@ class GameLogGoldenTest {
     @Test
     fun `forfeit by three invalid moves during shooting logs and counts only the valid shots`() {
         val player1 = script(
-            placements(ShipChosen(ship(0, 0))),
-            shots(shot(0, 0), shot(0, 0), shot(7, 7), Failed),
+            placementList(ShipChosen(ship(0, 0))),
+            shotList(shot(0, 0), shot(0, 0), shot(7, 7), Failed),
         )
-        val player2 = script(placements(ShipChosen(ship(3, 2))), shots(shot(1, 0)))
+        val player2 = script(placementList(ShipChosen(ship(3, 2))), shotList(shot(1, 0)))
 
         val log = playedLog(tiny, PLAYER_1, player1, player2)
 
@@ -130,10 +130,10 @@ class GameLogGoldenTest {
     @Test
     fun `invalid moves that do not reach the limit leave no line`() {
         val player1 = script(
-            placements(ShipChosen(ship(0, 0))),
-            shots(shot(0, 0), shot(9, 9), shot(0, 0), shot(3, 2)),
+            placementList(ShipChosen(ship(0, 0))),
+            shotList(shot(0, 0), shot(9, 9), shot(0, 0), shot(3, 2)),
         )
-        val player2 = script(placements(ShipChosen(ship(3, 2))), shots(shot(1, 0), TimedOut))
+        val player2 = script(placementList(ShipChosen(ship(3, 2))), shotList(shot(1, 0), TimedOut))
 
         val log = playedLog(tiny, PLAYER_1, player1, player2)
 
@@ -144,8 +144,8 @@ class GameLogGoldenTest {
 
     @Test
     fun `small game won by player 1 who shoots first`() {
-        val player1 = script(placements(ShipChosen(ship(0, 0))), shots(shot(0, 0), shot(3, 2), shot(4, 2)))
-        val player2 = script(placements(ShipChosen(ship(3, 2))), shots(shot(1, 0), shot(4, 2)))
+        val player1 = script(placementList(ShipChosen(ship(0, 0))), shotList(shot(0, 0), shot(3, 2), shot(4, 2)))
+        val player2 = script(placementList(ShipChosen(ship(3, 2))), shotList(shot(1, 0), shot(4, 2)))
 
         val log = playedLog(tiny, PLAYER_1, player1, player2)
 
@@ -154,10 +154,10 @@ class GameLogGoldenTest {
 
     @Test
     fun `small game won by player 2 who shoots first, the first shot line is an enemy-shot`() {
-        val player1 = script(placements(ShipChosen(ship(2, 1, vertical = true))), shots(shot(0, 0)))
+        val player1 = script(placementList(ShipChosen(ship(2, 1, vertical = true))), shotList(shot(0, 0)))
         val player2 = script(
-            placements(ShipChosen(ship(4, 0, vertical = true))),
-            shots(shot(2, 1), shot(2, 2)),
+            placementList(ShipChosen(ship(4, 0, vertical = true))),
+            shotList(shot(2, 1), shot(2, 2)),
         )
 
         val log = playedLog(tiny, PLAYER_2, player1, player2)
@@ -170,11 +170,11 @@ class GameLogGoldenTest {
     @Test
     fun `timeout in onShotResult of player 1 keeps its shot in the log and counts it, then player 1 loses`() {
         val player1 = script(
-            placements(ShipChosen(ship(0, 0))),
-            shots(shot(3, 2)),
+            placementList(ShipChosen(ship(0, 0))),
+            shotList(shot(3, 2)),
             listOf(TimedOut),
         )
-        val player2 = script(placements(ShipChosen(ship(3, 2))))
+        val player2 = script(placementList(ShipChosen(ship(3, 2))))
 
         val log = playedLog(tiny, PLAYER_1, player1, player2)
 
@@ -183,10 +183,10 @@ class GameLogGoldenTest {
 
     @Test
     fun `timeout in onShotResult of player 2 keeps its enemy-shot in the log and counts it, then player 1 wins`() {
-        val player1 = script(placements(ShipChosen(ship(0, 0))))
+        val player1 = script(placementList(ShipChosen(ship(0, 0))))
         val player2 = script(
-            placements(ShipChosen(ship(3, 2))),
-            shots(shot(0, 0)),
+            placementList(ShipChosen(ship(3, 2))),
+            shotList(shot(0, 0)),
             listOf(TimedOut),
         )
 
@@ -198,11 +198,11 @@ class GameLogGoldenTest {
     @Test
     fun `Done from onShotResult changes nothing in the log of the small game`() {
         val player1 = script(
-            placements(ShipChosen(ship(0, 0))),
-            shots(shot(0, 0), shot(3, 2), shot(4, 2)),
+            placementList(ShipChosen(ship(0, 0))),
+            shotList(shot(0, 0), shot(3, 2), shot(4, 2)),
             listOf(Done, Done, Done),
         )
-        val player2 = script(placements(ShipChosen(ship(3, 2))), shots(shot(1, 0), shot(4, 2)))
+        val player2 = script(placementList(ShipChosen(ship(3, 2))), shotList(shot(1, 0), shot(4, 2)))
 
         val log = playedLog(tiny, PLAYER_1, player1, player2)
 
@@ -212,11 +212,11 @@ class GameLogGoldenTest {
     @Test
     fun `a timeout in onShotResult of the winning shot still ends the log with a win`() {
         val player1 = script(
-            placements(ShipChosen(ship(0, 0))),
-            shots(shot(0, 0), shot(3, 2), shot(4, 2)),
+            placementList(ShipChosen(ship(0, 0))),
+            shotList(shot(0, 0), shot(3, 2), shot(4, 2)),
             listOf(Done, Done, TimedOut),
         )
-        val player2 = script(placements(ShipChosen(ship(3, 2))), shots(shot(1, 0), shot(4, 2)))
+        val player2 = script(placementList(ShipChosen(ship(3, 2))), shotList(shot(1, 0), shot(4, 2)))
 
         val log = playedLog(tiny, PLAYER_1, player1, player2)
 
@@ -226,11 +226,11 @@ class GameLogGoldenTest {
     @Test
     fun `an exception in onShotResult of the winning shot still ends the log with a win`() {
         val player1 = script(
-            placements(ShipChosen(ship(0, 0))),
-            shots(shot(0, 0), shot(3, 2), shot(4, 2)),
+            placementList(ShipChosen(ship(0, 0))),
+            shotList(shot(0, 0), shot(3, 2), shot(4, 2)),
             listOf(Done, Done, Failed),
         )
-        val player2 = script(placements(ShipChosen(ship(3, 2))), shots(shot(1, 0), shot(4, 2)))
+        val player2 = script(placementList(ShipChosen(ship(3, 2))), shotList(shot(1, 0), shot(4, 2)))
 
         val log = playedLog(tiny, PLAYER_1, player1, player2)
 
