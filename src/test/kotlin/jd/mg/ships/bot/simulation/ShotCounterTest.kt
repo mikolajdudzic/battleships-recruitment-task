@@ -169,7 +169,7 @@ class ShotCounterTest {
             randomTotal += ShotCounter.randomShotCount(RulesConfig.DEFAULT, fleet, seed)
         }
 
-        // About 63 against 97 shots a game: the bound is wide and only shows a stronger opponent.
+        // About 71 against 97 shots a game (measured): the bound is wide and only shows a stronger opponent.
         assertTrue(parityTotal * 5 < randomTotal * 4, "parity $parityTotal, random $randomTotal")
     }
 
