@@ -3,6 +3,10 @@
 - **Status:** Done
 - **Date:** 2026-12-01
 
+**Notation.** This is the working plan, so it keeps its own labels: *step N* (`0`, `1a`, `7c-2`, ...) is an
+item of the Steps list below, and *D1* to *D16* are the rows of the Decisions table. The ADRs, the spec and
+`AI_USAGE.md` do not use these labels.
+
 ## Principles
 - Cycle for each step: API skeleton with `TODO()` → red tests from the spec (test-writer) → runner confirms red for the right reason (NotImplementedError or assertion, not a compilation error) → logic to green (architect or implementer; they do not change tests, contradictions with the spec are reported) → refactor → pre-commit-reviewer → commit and PR (chores).
 - Commits in a PR: skeleton, red tests, logic, optionally refactor. Red commits disappear on squash.

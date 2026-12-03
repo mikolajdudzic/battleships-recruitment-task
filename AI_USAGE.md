@@ -1,71 +1,22 @@
 # AI usage
 
-I used **Claude Code** (CLI / cloud), connected to my GitHub account. The model in the main session was
-Claude Sonnet 5.5 at high effort, and it worked as an orchestrator that handed jobs to the subagents. Each subagent
-runs on the model set in its own prompt (`.claude/agents/`).
+I used **Claude Code** (CLI / cloud), connected to my GitHub account. The main session ran on Claude Sonnet 5.5
+(high effort) and orchestrated seven project subagents from `.claude/agents/`, each on the model set in its own
+prompt: `architect` and `principal-reviewer` (Opus) for the riskiest code and for design review, `implementer`,
+`test-writer` and `pre-commit-reviewer` (Sonnet) for ordinary code, tests and review, `runner` and `chores`
+(Haiku) for builds and mechanical work.
 
-The project is developed test-first (see `CLAUDE.md`): `test-writer` writes the tests from the spec before the
-logic exists, and `architect` / `implementer` write the logic until those tests pass.
-
-**Contents:** [Agents](#agents) · [Tooling in the repository](#tooling-in-the-repository) ·
-[How I work with the agent](#how-i-work-with-the-agent-write-review-adjust) ·
-[Example: the game loop](#example-the-game-loop-plan-step-2) ·
-[Example: the tournament bot](#example-the-tournament-bot-plan-step-7)
-
----
-
-## Agents
-
-| Agent | Model | Task |
-|---|---|---|
-| Main session | Sonnet 5.5 (high effort) | Orchestrator: talks to me, splits the work and hands it to the subagents |
-| `principal-reviewer` | Opus (xhigh effort) | Judges decisions that are expensive to reverse, the plan and the finished project; read-only |
-| `architect` | Opus | Designs and writes the riskiest code: game rules, the game loop, protection against a misbehaving bot, the bot strategy |
-| `implementer` | Sonnet (medium effort) | Typical code from a ready design: log writer, CLI, baseline bot, adapters, Gradle configuration |
-| `test-writer` | Sonnet (medium effort) | Writes the tests from the spec before the logic and checks that they fail for the right reason |
-| `pre-commit-reviewer` | Sonnet; Opus for the rules core, the game loop and the bot strategy | Reviews the branch against `main`, the spec and the ADRs before every commit and pull request |
-| `runner` | Haiku | Runs builds, tests, linters and simulations and returns only a short result, so long logs stay out of the expensive models |
-| `chores` | Haiku | Mechanical work: docs, renames, commits, pushing branches, opening pull requests |
+The project is test-first (see `CLAUDE.md`): tests are written from the spec before the logic. For a risky
+decision the agent drafts an ADR in `docs/adr/` and `principal-reviewer` judges it before any code exists;
+`pre-commit-reviewer` checks every diff against the spec and the ADRs before a pull request. Then I read the diff
+(PR comments, or my IDE for bigger changes), decide what stays, and the agent applies it. `main` is protected, so
+everything went in through pull requests that the agent opened when I asked.
 
 ---
 
-## Tooling in the repository
+## Example 1: the game loop
 
-| Tool | What it does |
-|---|---|
-| Skill `git-naming` | Convention for branches, commits and PR titles, checked by the `pr-naming` workflow |
-| CI (`.github/workflows/`) | `build` runs `./gradlew check` on every pull request and push to `main`; `pr-naming` checks the PR title and the branch name |
-| `docs/adr/` | Architecture decision records. The agent writes them itself (the `architect` drafts, `chores` saves them) before the code they concern, `principal-reviewer` judges them, and they become *Accepted* only after I approve |
-| `docs/PLAN.md` | The implementation plan and its current state, so an agent in a cleared session with a fresh context knows quickly what to do next |
-
----
-
-## How I work with the agent: write, review, adjust
-
-1. **The agents work with each other first.** Through the orchestrator the reviewers report corrections and
-   the implementing agents apply them, and only then do I check the result, as the next iteration. `main` is
-   protected, so the only way code got in was a pull request, opened by the agent when the code was ready
-   and I asked for it.
-2. **A second AI looks first.** Before a commit or PR, `pre-commit-reviewer` (Opus for the rules core, the
-   game loop and the bot strategy) checks the diff against `docs/specs/game-rules.md` and the ADRs.
-   For decisions that are expensive to reverse, `principal-reviewer` is asked **before** any code is written.
-3. **I review.** The agent runs `./gradlew check` and reports. I read the diff myself: in the pull request
-   as review comments, or in my IDE **before the commit** when the change is bigger. Nothing larger than a
-   trivial fix is committed until I have looked at it.
-4. **I decide what stays.** I ask for alternatives, look at them and at the consequences of each, and then
-   keep, change or revert. The agent applies the change and shows the result of the checks again.
-5. **The agent documents its own decisions and mine.** Each non-trivial decision, whether the agent's or one I
-   made in review, is written down by the agent as an ADR in `docs/adr/` (six so far) and in the change log of
-   `docs/PLAN.md`, so I review the reasoning in a pull request before the code, and an ADR is amended when
-   review changes the design (as in ADR 0004 and ADR 0006).
-6. **`docs/PLAN.md` carries the context.** The agent wrote the plan so that a session started with a cleared
-   context can read it and continue from the right step.
-
----
-
-## Example: the game loop (plan step 2)
-
-**Command** (translated from Polish). "Next is step 2, the game loop: `Game`, `Player`, forfeits for invalid
+**Command** (translated from Polish). "Next is the game loop: `Game`, `Player`, forfeits for invalid
 moves and timeouts, drawing the first shooter, no compensating shot. The tests must show that the shooter
 changes after MISS, HIT and SUNK alike. It is the riskiest part, so ask `principal-reviewer` about the design
 before the code."
@@ -98,9 +49,9 @@ before the code."
 
 ---
 
-## Example: the tournament bot (plan step 7)
+## Example 2: the tournament bot
 
-**Command.** "Step 7 is the tournament bot. Before any code, ask `principal-reviewer` to judge the ADR 0006
+**Command.** "Next is the tournament bot. Before any code, ask `principal-reviewer` to judge the ADR 0006
 design: placement tips as soft weights, a probability density with hunt and target for shooting. Then the
 tests from the spec, then the logic."
 
@@ -123,7 +74,42 @@ tests from the spec, then the logic."
   into placement weights and measured them on 1000 paired seeds against our own density shooter. None of
   the measured tips passed the bar, and "avoid those columns" even made the fleet easier to find. The opposite
   (prefer those columns) helped by about 3.5 shots, but it was measured against one shooter only, so I kept
-  the placement uniform (ADR 0006).
+  the placement uniform (ADR 0006). A later measurement against a second, parity-hunting shooter flipped
+  that gain to a loss, which confirmed the decision.
+
+---
+
+## Time, cost and results
+
+**Time.** The task estimates 2-4 hours; this took longer on purpose (see "Scope" in the README). Git
+shows the span: first commit 2026-12-01 12:16, last 2026-12-03 14:35, with commits in 24 different clock hours.
+My own effective working time: about 1 day.
+
+**What the work consisted of.** 41 pull requests: 40 merged, 1 closed without merging. About 1.5k lines of
+production code and about 10k lines of tests.
+
+| Group | PRs | Content |
+|---|---|---|
+| Needed for the task | 15 | contract, build and lint, rules core, game loop, bot guard, log writer, random bot, CLI, the bot, README, sample log |
+| Supporting | 21 | rules spec, ADRs, plan, agent and CI setup, documentation polish |
+| Beyond the task | 4 | log validator (test code only), placement measurement harness and two measurements |
+| Rejected | 1 | custom detekt rules for the naming convention: too heavy for one rule, closed without merging |
+
+The 25 merged PRs outside the first group are what stretched the work; the README names the validator and the
+measurements as extra.
+
+**What the agent got wrong and what review caught** (counted from PR comments and the change log of
+`docs/PLAN.md`, so it is a floor, not a full audit):
+
+- **About 30 inline review comments from me on 7 of the 40 merged PRs**, 20 of them on the first rules PR. Most
+  led to a change.
+- **5 defects of substance that reached a pull request**: the neighbour function returned off-board cells; a
+  `grantsExtraShot` function for a rule that does not exist (it always returned `false`), which the agent first
+  defended wrongly; an executor with no shutdown in the bot guard; the log validator written as production code
+  although only tests use it; the wrong direction of the metric in ADR 0006 (found by running the first measurement).
+- **4 of 4 design reviews by `principal-reviewer` recorded in the plan asked for changes before any code**
+  (plan, game loop, bot guard, tournament bot). The plan review alone gave 4 findings and 9 non-blocking ones.
+  I did not count the findings of `pre-commit-reviewer` per PR.
 
 ---
 
